@@ -1,0 +1,14 @@
+# Plano para Render (render.com). Servicio web GRATUITO; los datos viven en una base de datos PostgreSQL externa (Neon).
+services:
+  - type: web
+    name: galaxy-invaders
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/ping
+    envVars:
+      - key: DATABASE_URL
+        sync: false          # la pegas tú en el panel de Render: es la cadena de conexión de Neon
+      - key: ADMIN_KEY
+        generateValue: true  # clave para exportar la base de datos
+      - key: TRUST_PROXY
+        value: "1"

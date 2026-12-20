@@ -135,7 +135,7 @@ async function datosGuardado(id) {
 /* ---------- API ---------- */
 async function api(req, res, ruta, url) {
   const ip = ipDe(req);
-  if (req.method === 'GET' && ruta === 'ping') return responder(res, 200, { ok: true, jugadores: (await db.get(Q.jugadores)).n });
+  if (req.method === 'GET' && ruta === 'ping') return responder(res, 200, { ok: true });          // sin tocar la base de datos: así Neon puede dormirse
 
   if (req.method === 'POST' && (ruta === 'registro' || ruta === 'entrar')) {
     if (!limite('auth:' + ip, 30, 10 * 60 * 1000)) throw new Err(429, 'Demasiados intentos. Espera unos minutos.');

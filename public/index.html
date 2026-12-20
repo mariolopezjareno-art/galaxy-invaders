@@ -188,6 +188,8 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
 #rkLista .pos{font-weight:900;font-size:18px;text-align:center}
 #rkLista .nom{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #rkLista .nom small{display:block;color:var(--gris);font-weight:500;font-size:11px}
+#rkLista .tit,.miTitulo{display:inline-block;font-size:10px;font-weight:800;padding:1px 7px;border-radius:6px;margin-left:6px;background:#1b2a52;color:var(--azul);vertical-align:middle;letter-spacing:.5px}
+#rkLista .tit.owner,.miTitulo.owner{background:linear-gradient(90deg,#ffb02e,#ff6a3d);color:#1a1000;box-shadow:0 0 10px #ffb02e99;font-weight:900}
 #rkLista .val{font-weight:900;font-size:18px;color:var(--azul);font-variant-numeric:tabular-nums}
 .nube{color:#7fe3a6;font-weight:700}
 /* acceso */
@@ -365,6 +367,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
       <button data-pestana="estilo">🎨 Estilo</button>
       <button data-pestana="permanentes">🔧 Mejoras</button>
       <button data-pestana="logros">🏆 Logros</button>
+      <button data-pestana="titulos">🎖 Títulos</button>
     </div>
     <div class="panel" id="p_naves"><div class="rejilla" id="naves"></div></div>
     <div class="panel" id="p_aspectos"><p>Cada aspecto da una ventaja en las partidas <b>nuevas</b>. Solo puedes llevar uno.</p><div class="rejilla" id="aspectos"></div></div>
@@ -385,6 +388,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
     </div>
     <div class="panel" id="p_permanentes"><div class="rejilla" id="permanentes"></div></div>
     <div class="panel" id="p_logros"><div class="rejilla" id="logros"></div></div>
+    <div class="panel" id="p_titulos"><p id="notaTitulos">Elige un título: se ve en tu perfil y en el ranking.</p><div class="rejilla" id="titulos"></div></div>
     <button class="principal" data-accion="menu">VOLVER</button>
   </div></section>
 
@@ -497,6 +501,12 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
       </div>
       <p>Una partida con trucos no cuenta para récords ni da gemas.</p>
     </div>
+    <h3>TÍTULO OWNER</h3>
+    <div class="fila">
+      <input id="ownerNombre" maxlength="20" placeholder="Nombre del jugador" autocomplete="off">
+      <button data-admin="ownerDar">Dar Owner</button>
+      <button data-admin="ownerQuitar">Quitar Owner</button>
+    </div>
     <h3>CLAVE</h3>
     <div class="fila">
       <input id="claveNueva" type="password" placeholder="Nueva clave" autocomplete="off">
@@ -594,6 +604,47 @@ const LOGROS = [
   { id: "elfo", nombre: "Ayudante de Santa", desc: "Recoge 25 regalos. Desbloquea la Estrella de Belén.", premio: 120, ok: () => perfil.regalos >= 25 },
   { id: "heroe", nombre: "Héroe de la Navidad", desc: "Completa la Operación Navidad. Desbloquea la Corona y el Oro.", premio: 400, ok: () => perfil.campana.paso >= CAMPANA.length }
 ];
+const TITULOS = [
+  { id: "recluta", nombre: "Recluta", desc: "Todos empiezan aquí.", ok: () => true },
+  { id: "primerVuelo", nombre: "Piloto de pruebas", desc: "Termina una partida.", ok: () => perfil.partidas >= 1 },
+  { id: "cazador", nombre: "Cazador", desc: "Destruye 100 enemigos.", ok: () => perfil.bajas >= 100 },
+  { id: "exterminador", nombre: "Exterminador", desc: "Destruye 1000 enemigos.", ok: () => perfil.bajas >= 1000 },
+  { id: "azote", nombre: "Azote galáctico", desc: "Destruye 5000 enemigos.", ok: () => perfil.bajas >= 5000 },
+  { id: "matajefes", nombre: "Matajefes", desc: "Derrota a 3 jefes.", ok: () => perfil.jefes >= 3 },
+  { id: "rompedioses", nombre: "Rompedioses", desc: "Derrota a 15 jefes.", ok: () => perfil.jefes >= 15 },
+  { id: "imparable", nombre: "Imparable", desc: "Combo de 30.", ok: () => perfil.mejorCombo >= 30 },
+  { id: "maestroCombo", nombre: "Maestro del combo", desc: "Combo de 60.", ok: () => perfil.mejorCombo >= 60 },
+  { id: "veterano", nombre: "Veterano", desc: "Llega a la oleada 10.", ok: () => perfil.mejorOleada >= 10 },
+  { id: "leyenda", nombre: "Leyenda", desc: "Llega a la oleada 20.", ok: () => perfil.mejorOleada >= 20 },
+  { id: "mito", nombre: "Mito viviente", desc: "Llega a la oleada 35.", ok: () => perfil.mejorOleada >= 35 },
+  { id: "santa", nombre: "Ayudante de Santa", desc: "Recoge 25 regalos.", ok: () => perfil.regalos >= 25 },
+  { id: "heroeNavidad", nombre: "Héroe de la Navidad", desc: "Completa la Operación Navidad.", ok: () => perfil.campana.paso >= CAMPANA.length },
+  { id: "coleccionista", nombre: "Coleccionista", desc: "Consigue 8 aspectos.", ok: () => perfil.aspectos.length >= 8 },
+  { id: "owner", nombre: "👑 OWNER", desc: "Exclusivo del dueño del juego. Solo lo concede el administrador.", exclusivo: true, ok: () => esOwner }
+];
+let esOwner = false;
+const tituloPorId = id => TITULOS.find(t => t.id === id);
+function tituloActual() {
+  const t = tituloPorId(perfil.titulo);
+  if (t && t.ok()) return t;
+  return esOwner ? tituloPorId("owner") : null;
+}
+function equiparTitulo(id) {
+  perfil.titulo = perfil.titulo === id ? "" : id;
+  guardarPerfil();
+  if (online && token) api("titulo", "PUT", { titulo: perfil.titulo || null });
+  pintarHangar(); if (estado === "menu") pintarBotonesMenu();
+}
+async function cargarYo() {                       // el servidor es quien dice si eres Owner
+  if (!online || !token || !cuentaId || cuentaId === "invitado") { esOwner = false; return; }
+  const r = await api("yo");
+  if (r.status !== 200) return;
+  esOwner = !!r.datos.owner;
+  const quiero = tituloActual()?.id || null;
+  if (quiero !== (r.datos.titulo || null) && perfil.titulo) api("titulo", "PUT", { titulo: perfil.titulo });
+  if (estado === "menu") pintarBotonesMenu();
+  if (estado === "hangar") pintarHangar();
+}
 const PERMANENTES = [
   { id: "casco", nombre: "Blindaje", desc: "+1 vida inicial.", base: 60, max: 3 },
   { id: "arsenal", nombre: "Arsenal", desc: "+1 bomba inicial.", base: 40, max: 3 },
@@ -732,6 +783,7 @@ function limpiarPerfil(p) {
     colores: {}, mejoras: {},
     partidas: entero(p.partidas, 0, 1e9), jefes: entero(p.jefes, 0, 1e9), mejorOleada: entero(p.mejorOleada, 0, 1e6)
   };
+  r.titulo = typeof p.titulo === "string" ? p.titulo.replace(/[^A-Za-z0-9]/g, "").slice(0, 20) : "";
   r.bajas = entero(p.bajas, 0, 1e9); r.mejorCombo = entero(p.mejorCombo, 0, 1e6);
   r.logros = LOGROS.map(l => l.id).filter(id => p.logros?.includes?.(id));
   r.tiene = []; r.equipo = {};
@@ -2576,7 +2628,7 @@ function equipar(tipo, id, precio) {
 function pintarHangar() {
   $("cristales").textContent = `💎 ${perfil.cristales} gemas`;
   document.querySelectorAll("[data-pestana]").forEach(b => b.classList.toggle("activo", b.dataset.pestana === pestana));
-  for (const p of ["naves", "aspectos", "estilo", "permanentes", "logros"]) $("p_" + p).hidden = p !== pestana;
+  for (const p of ["naves", "aspectos", "estilo", "permanentes", "logros", "titulos"]) $("p_" + p).hidden = p !== pestana;
   if (document.activeElement !== $("piloto")) $("piloto").value = perfil.piloto;
   document.querySelectorAll("[data-color]").forEach(i => i.value = perfil.colores[i.dataset.color]);
   $("naves").replaceChildren(...NAVES.map(n => {
@@ -2635,6 +2687,7 @@ function pintarHangar() {
       perfil.cristales -= precio; perfil.mejoras[m.id]++; guardarPerfil(); SFX.premio(); pintarHangar();
     });
   }));
+  pintarTitulos();
   $("logros").replaceChildren(...LOGROS.map(l => {
     const hecho = perfil.logros.includes(l.id);
     const d = document.createElement("div");
@@ -2642,6 +2695,13 @@ function pintarHangar() {
     d.style.cssText = "border:2px solid #31456f;" + (hecho ? "border-color:#ffb02e" : "opacity:.65");
     d.innerHTML = `<b>${hecho ? "🏆" : "🔒"} ${l.nombre}</b><small style="color:#9eb4dd">${l.desc}</small><em>${hecho ? "Conseguido" : "+" + l.premio + " 💎"}</em>`;
     return d;
+  }));
+}
+function pintarTitulos() {
+  const act = tituloActual()?.id;
+  $("titulos").replaceChildren(...TITULOS.map(t => {
+    const libre = t.ok(), puesto = act === t.id;
+    return carta(t.nombre, t.desc, puesto ? "✔ En uso" : libre ? "Equipar" : t.exclusivo ? "🔒 Solo Owner" : "🔒 Bloqueado", puesto, !libre, () => equiparTitulo(t.id));
   }));
 }
 function usarConjunto(c) {
@@ -2711,13 +2771,13 @@ function entrarCuenta(id, recordar, tok = null) {
     sessionStorage.removeItem("gi_sesion"); localStorage.removeItem("gi_sesion");
     (id !== "invitado" && recordar ? localStorage : sessionStorage).setItem("gi_sesion", JSON.stringify({ id, token: tok }));
   } catch {}
-  cargarCuenta(); cambiar("menu"); revisarLogros();
+  cargarCuenta(); cambiar("menu"); revisarLogros(); cargarYo();
 }
 function cerrarSesion(guardar = true) {
   if (guardar && cuentaId) { guardarPartida(); guardarPerfil(); }
   if (token && guardar) { try { subir(); api("salir", "POST", {}); } catch {} }
   try { sessionStorage.removeItem("gi_sesion"); localStorage.removeItem("gi_sesion"); } catch {}
-  token = null; cuentaId = null; adminAbierto = false; J = null; jefe = null; limpiarEscena();
+  token = null; cuentaId = null; adminAbierto = false; esOwner = false; J = null; jefe = null; limpiarEscena();
   perfil = limpiarPerfil(null); records = []; modoSesion = "entrar"; cambiar("sesion");
 }
 function traerProgreso(traer, id) {
@@ -2913,7 +2973,7 @@ async function detectarServidor() {
   if (!online) return;
   if (estado === "sesion") pintarSesion();
   if (estado === "menu") pintarBotonesMenu();
-  if (token && cuentaId && cuentaId !== "invitado") { await bajar(); subir(); }
+  if (token && cuentaId && cuentaId !== "invitado") { await bajar(); subir(); cargarYo(); }
 }
 addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { if (cuentaId) guardarPartida(); subir(true); } else bajar(); });
 addEventListener("pagehide", () => subir(true));
@@ -2939,6 +2999,8 @@ async function cargarRanking(tipo = rkTipo) {
     li.className = (String(f.nombre).toLowerCase() === yo ? "yo " : "") + (i < 3 ? "top" : "");
     pos.className = "pos"; pos.textContent = medallas[i] || i + 1;
     nom.className = "nom"; nom.textContent = f.nombre;
+    const tf = tituloPorId(f.titulo);
+    if (tf) { const tg = document.createElement("span"); tg.className = "tit" + (tf.exclusivo ? " owner" : ""); tg.textContent = tf.nombre; nom.append(tg); }
     sub.textContent = tipo === "oleada" ? `${Number(f.puntos).toLocaleString("es-ES")} puntos · nivel ${f.nivel}` : `oleada ${f.oleada} · nivel ${f.nivel} · ${f.dif}`;
     nom.append(sub);
     val.className = "val"; val.textContent = Number(tipo === "oleada" ? f.oleada : f.puntos).toLocaleString("es-ES");
@@ -2978,7 +3040,7 @@ function pintarBotonesMenu() {
   if (ev) { $("evCuenta").textContent = lapso(FIN_EVENTO - Date.now()); $("evCopos").textContent = `❄ ${perfil.copos} copos · Girar ›`; $("chipCopos").textContent = `❄ ${perfil.copos}`; }
   $("chipGemas").textContent = `💎 ${perfil.cristales}`;
   $("hudNombre").textContent = perfil.piloto;
-  $("hudRango").textContent = r.nombre; $("hudBarra").style.width = Math.round(r.parte * 100) + "%";
+  const tt = tituloActual(); $("hudRango").textContent = r.nombre + (tt ? " · " + tt.nombre : ""); $("hudBarra").style.width = Math.round(r.parte * 100) + "%";
   punto("nLogin", puedeReclamar() ? "!" : "");
   const n = porCobrar(); punto("nMisiones", n ? String(n) : "");
   $("hubDiarias").replaceChildren(...diariasDeHoy().map(m => {
@@ -3075,6 +3137,15 @@ function truco(id) {
     borrarPartida(); records = []; escribir("gi_records", records);
     perfil = limpiarPerfil(null); pintarNave(); J = null; volverA = "menu";
     aviso = "Progreso borrado.";
+  } else if (id === "ownerDar" || id === "ownerQuitar") {
+    const nombre = $("ownerNombre").value.trim();
+    if (!online) return pintarAdmin("El título Owner solo se puede dar con el servidor en línea.");
+    if (!nombre) return pintarAdmin("Escribe el nombre del jugador.");
+    api("admin/owner", "POST", { nombre, quitar: id === "ownerQuitar" }, false, { "x-admin-key": claveAdmin }).then(r => {
+      if (r.status === 200) { pintarAdmin(r.datos.owner ? `${r.datos.nombre} ya es Owner.` : `${r.datos.nombre} ya no es Owner.`); cargarYo(); }
+      else pintarAdmin(r.datos.error || "No se pudo cambiar.");
+    });
+    return pintarAdmin("Guardando…");
   } else if (id === "clave") {
     const v = $("claveNueva").value;
     if (v.length < 4) return pintarAdmin("La clave necesita 4 caracteres o más.");

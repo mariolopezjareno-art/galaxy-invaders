@@ -49,6 +49,8 @@ async function abrirDB() {
     };
   }
 }
+// Identificadores de títulos que puede elegir un jugador (los nombres y requisitos viven en el juego). 'owner' es exclusivo: solo con permiso del admin.
+const TITULOS_VALIDOS = new Set(['recluta', 'primerVuelo', 'cazador', 'exterminador', 'azote', 'matajefes', 'rompedioses', 'imparable', 'maestroCombo', 'veterano', 'leyenda', 'mito', 'santa', 'heroeNavidad', 'coleccionista', 'owner']);
 const mejorPorUsuario = (orden, extra) => `SELECT nombre, puntos, oleada, nivel, dif FROM (
   SELECT u.nombre, p.puntos, p.oleada, p.nivel, p.dif, p.fecha, ROW_NUMBER() OVER (PARTITION BY p.usuario_id ORDER BY ${orden}) AS rn
   FROM partidas p JOIN usuarios u ON u.id = p.usuario_id) t WHERE rn = 1 ORDER BY ${extra} LIMIT ?`;
@@ -72,6 +74,10 @@ const Q = {
   posPuntos: 'SELECT COUNT(*) AS n FROM (SELECT MAX(puntos) AS m FROM partidas GROUP BY usuario_id) t WHERE m > ?',
   posOleada: 'SELECT COUNT(*) AS n FROM (SELECT MAX(oleada) AS m FROM partidas GROUP BY usuario_id) t WHERE m > ?',
   jugadores: 'SELECT COUNT(*) AS n FROM usuarios',
+  titulosVisibles: 'SELECT u.nombre, t.titulo, t.owner FROM titulos t JOIN usuarios u ON u.id = t.usuario_id WHERE t.titulo IS NOT NULL OR t.owner = 1',
+  miTitulo: 'SELECT titulo, owner FROM titulos WHERE usuario_id = ?',
+  ponerTitulo: `INSERT INTO titulos (usuario_id, titulo, owner) VALUES (?, ?, 0) ON CONFLICT (usuario_id) DO UPDATE SET titulo = excluded.titulo`,
+  ponerOwner: `INSERT INTO titulos (usuario_id, titulo, owner) VALUES (?, ?, ?) ON CONFLICT (usuario_id) DO UPDATE SET titulo = excluded.titulo, owner = excluded.owner`,
   borrarUsuario: 'DELETE FROM usuarios WHERE id = ?',
   borrarPartidasDe: 'DELETE FROM partidas WHERE usuario_id = ?',
   volcarUsuarios: 'SELECT id, nombre, creado, ultimo FROM usuarios ORDER BY id',
@@ -175,12 +181,33 @@ async function api(req, res, ruta, url) {
     const tipo = url.searchParams.get('tipo') === 'oleada' ? 'oleada' : 'puntos';
     const n = Math.min(100, Math.max(1, Number(url.searchParams.get('n')) || 50));
     const filas = await db.all(tipo === 'oleada' ? Q.rankingOleada : Q.rankingPuntos, [n]);
+    const tit = new Map((await db.all(Q.titulosVisibles)).map(t => [t.nombre.toLowerCase(), t]));
+    for (const f of filas) {                                  // el título 'owner' solo se muestra si el servidor lo concedió
+      const t = tit.get(String(f.nombre).toLowerCase());
+      const ok = t && t.titulo && TITULOS_VALIDOS.has(t.titulo) && (t.titulo !== 'owner' || Number(t.owner) === 1);
+      f.titulo = ok ? t.titulo : (t && Number(t.owner) === 1 ? 'owner' : null);
+    }
     let yo = null;
     try {
       const u = await usuarioDe(req), v = (await db.get(tipo === 'oleada' ? Q.mejorOleada : Q.mejorPuntos, [u.id])).v;
       if (v != null) yo = { nombre: u.nombre, valor: v, puesto: (await db.get(tipo === 'oleada' ? Q.posOleada : Q.posPuntos, [v])).n + 1 };
     } catch { /* sin sesión: solo la lista */ }
     return responder(res, 200, { tipo, jugadores: (await db.get(Q.jugadores)).n, yo, filas }, { 'Cache-Control': 'public, max-age=10' });
+  }
+
+  if (req.method === 'GET' && ruta === 'yo') {
+    const u = await usuarioDe(req), t = await db.get(Q.miTitulo, [u.id]);
+    return responder(res, 200, { titulo: t?.titulo || null, owner: Number(t?.owner) === 1 });
+  }
+
+  if (req.method === 'PUT' && ruta === 'titulo') {
+    const u = await usuarioDe(req), b = await leerCuerpo(req, 512);
+    if (!limite('tit:' + u.id, 30, 60 * 1000)) throw new Err(429, 'Demasiados cambios de título.');
+    const id = b.titulo ? String(b.titulo) : null;
+    if (id !== null && !TITULOS_VALIDOS.has(id)) throw new Err(400, 'Título no válido.');
+    if (id === 'owner' && Number((await db.get(Q.miTitulo, [u.id]))?.owner) !== 1) throw new Err(403, 'Ese título es exclusivo del Owner.');
+    await db.run(Q.ponerTitulo, [u.id, id]);
+    return responder(res, 200, { ok: true, titulo: id });
   }
 
   if (ruta === 'guardado') {
@@ -219,6 +246,13 @@ async function api(req, res, ruta, url) {
     if (!limite('adm:' + ip, 30, 10 * 60 * 1000)) throw new Err(429, 'Demasiados intentos. Espera unos minutos.');
     if (!(await adminValido(req))) throw new Err(403, 'No autorizado');
     if (req.method === 'POST' && ruta === 'admin/verificar') return responder(res, 200, { ok: true });
+    if (req.method === 'POST' && ruta === 'admin/owner') {                         // da o quita el título exclusivo Owner a un jugador
+      const b = await leerCuerpo(req, 512), u = await db.get(Q.usuarioPorNombre, [String(b.nombre ?? '').trim()]);
+      if (!u) throw new Err(404, 'No existe ese jugador.');
+      const t = await db.get(Q.miTitulo, [u.id]), quitar = b.quitar === true;
+      await db.run(Q.ponerOwner, [u.id, quitar ? (t?.titulo === 'owner' ? null : t?.titulo || null) : (t?.titulo || 'owner'), quitar ? 0 : 1]);
+      return responder(res, 200, { ok: true, nombre: u.nombre, owner: !quitar });
+    }
     if (req.method === 'POST' && ruta === 'admin/clave') {                          // cambia el código para todos los jugadores
       const b = await leerCuerpo(req, 1024), nueva = String(b.nueva ?? '');
       if (nueva.length < 4 || nueva.length > 100) throw new Err(400, 'La clave necesita entre 4 y 100 caracteres.');

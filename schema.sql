@@ -27,6 +27,11 @@ CREATE TABLE IF NOT EXISTS guardados (
   ts         INTEGER NOT NULL       -- versión (hora del servidor, ms)
 );
 
+CREATE TABLE IF NOT EXISTS config (
+  clave TEXT PRIMARY KEY,
+  valor TEXT NOT NULL              -- p. ej. el código de administrador (hash con sal)
+);
+
 CREATE TABLE IF NOT EXISTS partidas (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,

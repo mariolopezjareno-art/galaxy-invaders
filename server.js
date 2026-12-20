@@ -76,7 +76,9 @@ const Q = {
   borrarPartidasDe: 'DELETE FROM partidas WHERE usuario_id = ?',
   volcarUsuarios: 'SELECT id, nombre, creado, ultimo FROM usuarios ORDER BY id',
   volcarGuardados: 'SELECT usuario_id, perfil, partida, records, ajustes, ts FROM guardados',
-  volcarPartidas: 'SELECT * FROM partidas ORDER BY id'
+  volcarPartidas: 'SELECT * FROM partidas ORDER BY id',
+  leerConfig: 'SELECT valor FROM config WHERE clave = ?',
+  ponerConfig: 'INSERT INTO config (clave, valor) VALUES (?, ?) ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor'
 };
 
 /* ---------- utilidades ---------- */
@@ -96,6 +98,14 @@ const fallos = new Map();                                   // bloqueo por usuar
 const bloqueado = k => (fallos.get(k)?.hasta || 0) > Date.now();
 const fallar = k => { const f = fallos.get(k) || { n: 0, hasta: 0 }; if (++f.n >= 5) { f.n = 0; f.hasta = Date.now() + 60000; } fallos.set(k, f); };
 
+/* Código de administrador: el guardado en la base de datos (cambiable desde el juego, vale para todos) manda; si no hay, ADMIN_KEY. */
+async function adminValido(req) {
+  const dado = String(req.headers['x-admin-key'] || '');
+  if (!dado) return false;
+  const fila = await db.get(Q.leerConfig, ['admin_codigo']);
+  if (fila) { const { sal, hash } = JSON.parse(fila.valor); return igual(await scrypt(dado, sal), hash); }
+  return !!ADMIN_KEY && igual(sha(dado), sha(ADMIN_KEY));
+}
 class Err extends Error { constructor(estado, msg) { super(msg); this.estado = estado; } }
 function leerCuerpo(req, max = 400 * 1024) {
   return new Promise((ok, ko) => {
@@ -206,7 +216,16 @@ async function api(req, res, ruta, url) {
   }
 
   if (ruta.startsWith('admin/')) {                         // solo con ADMIN_KEY y cabecera x-admin-key
-    if (!ADMIN_KEY || !limite('adm:' + ip, 20, 10 * 60 * 1000) || !igual(sha(req.headers['x-admin-key'] || ''), sha(ADMIN_KEY))) throw new Err(403, 'No autorizado');
+    if (!limite('adm:' + ip, 30, 10 * 60 * 1000)) throw new Err(429, 'Demasiados intentos. Espera unos minutos.');
+    if (!(await adminValido(req))) throw new Err(403, 'No autorizado');
+    if (req.method === 'POST' && ruta === 'admin/verificar') return responder(res, 200, { ok: true });
+    if (req.method === 'POST' && ruta === 'admin/clave') {                          // cambia el código para todos los jugadores
+      const b = await leerCuerpo(req, 1024), nueva = String(b.nueva ?? '');
+      if (nueva.length < 4 || nueva.length > 100) throw new Err(400, 'La clave necesita entre 4 y 100 caracteres.');
+      const sal = crypto.randomBytes(16).toString('base64');
+      await db.run(Q.ponerConfig, ['admin_codigo', JSON.stringify({ sal, hash: await scrypt(nueva, sal) })]);
+      return responder(res, 200, { ok: true });
+    }
     if (req.method === 'GET' && ruta === 'admin/exportar') {                      // JSON legible, sin contraseñas
       return responder(res, 200, { usuarios: await db.all(Q.volcarUsuarios), guardados: await db.all(Q.volcarGuardados), partidas: await db.all(Q.volcarPartidas) },
         { 'Content-Disposition': 'attachment; filename="galaxy-export.json"' });

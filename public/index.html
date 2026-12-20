@@ -2839,11 +2839,11 @@ $("sesForm").addEventListener("submit", async e => {
 });
 
 /* ---------- Servidor: cuentas online, guardado en la nube y ranking ---------- */
-async function api(ruta, metodo = "GET", cuerpo, keepalive = false) {
+async function api(ruta, metodo = "GET", cuerpo, keepalive = false, cabeceras = {}) {
   try {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
     const r = await fetch("/api/" + ruta, { method: metodo, cache: "no-store", keepalive, signal: c.signal,
-      headers: { ...(cuerpo !== undefined ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: "Bearer " + token } : {}) },
+      headers: { ...(cuerpo !== undefined ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: "Bearer " + token } : {}), ...cabeceras },
       body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined });
     clearTimeout(t);
     return { status: r.status, datos: await r.json().catch(() => ({})) };
@@ -3037,11 +3037,18 @@ function abrirAdmin() {
   cambiar("acceso");
   $("clave").focus();
 }
-function entrar() {
-  if (huella($("clave").value) !== leer("gi_clave", CLAVE_INICIAL)) {
+let claveAdmin = "";                               // solo en memoria: se usa para cambiar la clave global
+async function entrar() {
+  const dada = $("clave").value;
+  if (online) {                                    // con servidor, la clave es una sola para todos y se comprueba allí
+    $("avisoClave").textContent = "Comprobando…";
+    const r = await api("admin/verificar", "POST", {}, false, { "x-admin-key": dada });
+    if (r.status !== 200) { $("avisoClave").textContent = r.status === 429 ? "Demasiados intentos. Espera unos minutos." : r.status === 0 ? r.datos.error : "Clave incorrecta."; $("clave").value = ""; return; }
+    claveAdmin = dada;
+  } else if (huella(dada) !== leer("gi_clave", CLAVE_INICIAL)) {
     $("avisoClave").textContent = "Clave incorrecta."; $("clave").value = ""; return;
   }
-  adminAbierto = true; $("clave").value = "";
+  adminAbierto = true; $("clave").value = ""; $("avisoClave").textContent = "";
   pintarAdmin(); cambiar("admin");
 }
 function pintarAdmin(aviso = "") {
@@ -3071,6 +3078,13 @@ function truco(id) {
   } else if (id === "clave") {
     const v = $("claveNueva").value;
     if (v.length < 4) return pintarAdmin("La clave necesita 4 caracteres o más.");
+    if (online) {                                 // se guarda en la base de datos: vale para todos los jugadores
+      api("admin/clave", "POST", { nueva: v }, false, { "x-admin-key": claveAdmin }).then(r => {
+        if (r.status === 200) { claveAdmin = v; $("claveNueva").value = ""; pintarAdmin("Clave cambiada para todos los jugadores."); }
+        else pintarAdmin(r.datos.error || "No se pudo cambiar la clave.");
+      });
+      return pintarAdmin("Guardando…");
+    }
     escribir("gi_clave", huella(v)); $("claveNueva").value = ""; aviso = "Clave cambiada.";
   } else if (J) {
     J.trampas = true;

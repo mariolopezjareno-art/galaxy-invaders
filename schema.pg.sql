@@ -25,6 +25,11 @@ CREATE TABLE IF NOT EXISTS guardados (
   ts         BIGINT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS config (
+  clave TEXT PRIMARY KEY,
+  valor TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS partidas (
   id         BIGSERIAL PRIMARY KEY,
   usuario_id BIGINT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,

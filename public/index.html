@@ -179,18 +179,41 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
 
 /* ranking */
 #ranking .contenido{max-width:560px}
-.pestanasRk{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.pestanasRk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+#reto .contenido,#jugador .contenido{max-width:560px}
 #rkYo{min-height:22px;color:var(--amarillo);font-weight:800;margin:6px 0}
 #rkLista{list-style:none;padding:0;margin:0 0 12px;text-align:left;max-height:46cqh;overflow-y:auto}
+#retoLista{list-style:none;padding:0;margin:0 0 12px;text-align:left;max-height:46cqh;overflow-y:auto}
 #rkLista li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;background:#0c1531aa;margin-bottom:5px;border:1px solid #ffffff10}
+#retoLista li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;background:#0c1531aa;margin-bottom:5px;border:1px solid #ffffff10}
 #rkLista li.yo{border-color:var(--amarillo);background:#2a2208cc}
+#retoLista li.yo{border-color:var(--amarillo);background:#2a2208cc}
 #rkLista li.top{background:linear-gradient(90deg,#3a2c0acc,#0c1531aa)}
+#retoLista li.top{background:linear-gradient(90deg,#3a2c0acc,#0c1531aa)}
 #rkLista .pos{font-weight:900;font-size:18px;text-align:center}
+#retoLista .pos{font-weight:900;font-size:18px;text-align:center}
 #rkLista .nom{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#retoLista .nom{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #rkLista .nom small{display:block;color:var(--gris);font-weight:500;font-size:11px}
+#retoLista .nom small{display:block;color:var(--gris);font-weight:500;font-size:11px}
 #rkLista .tit,.miTitulo{display:inline-block;font-size:10px;font-weight:800;padding:1px 7px;border-radius:6px;margin-left:6px;background:#1b2a52;color:var(--azul);vertical-align:middle;letter-spacing:.5px}
+#retoLista .tit,.miTitulo{display:inline-block;font-size:10px;font-weight:800;padding:1px 7px;border-radius:6px;margin-left:6px;background:#1b2a52;color:var(--azul);vertical-align:middle;letter-spacing:.5px}
 #rkLista .tit.owner,.miTitulo.owner{background:linear-gradient(90deg,#ffb02e,#ff6a3d);color:#1a1000;box-shadow:0 0 10px #ffb02e99;font-weight:900}
+#retoLista .tit.owner,.miTitulo.owner{background:linear-gradient(90deg,#ffb02e,#ff6a3d);color:#1a1000;box-shadow:0 0 10px #ffb02e99;font-weight:900}
+#rkLista .tit.especial,.tit.especial{background:linear-gradient(90deg,#7c5cff,#36cfff);color:#fff;box-shadow:0 0 8px #7c5cff88}
+#rkLista li[data-nombre]{cursor:pointer}
+#rkLista li[data-nombre]:hover{border-color:var(--azul)}
+.tarjetaReto{border:2px solid var(--amarillo);border-radius:14px;padding:14px 16px;margin:0 0 12px;background:linear-gradient(135deg,#2a2208cc,#0c1531cc);text-align:center}
+.tarjetaReto h3{margin:0 0 4px;font-size:22px;color:var(--amarillo)}
+.tarjetaReto p{margin:0 0 6px}
+#pjNave{display:block;margin:0 auto 6px;width:150px;height:150px}
+#pjDatos{list-style:none;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;text-align:left}
+#pjDatos li{background:#0c1531aa;border:1px solid #ffffff10;border-radius:10px;padding:8px 10px;font-size:13px}
+#pjDatos b{display:block;font-size:18px;color:var(--azul)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:60;background:#0c1531f2;border:2px solid var(--amarillo);border-radius:12px;padding:10px 16px;font-weight:800;max-width:90vw;text-align:center;transition:opacity .3s,transform .3s}
+#toast.ver{opacity:1;transform:translate(-50%,0)}
 #rkLista .val{font-weight:900;font-size:18px;color:var(--azul);font-variant-numeric:tabular-nums}
+#retoLista .val{font-weight:900;font-size:18px;color:var(--azul);font-variant-numeric:tabular-nums}
 .nube{color:#7fe3a6;font-weight:700}
 /* acceso */
 #sesion{background:radial-gradient(ellipse at 50% 25%,#0b143888,#02030acc)}
@@ -255,6 +278,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
       <button data-accion="hangar"><span class="ico">🚀</span><span>Hangar</span></button>
       <button data-accion="verAspectos"><span class="ico">✨</span><span>Aspectos</span></button>
       <button data-accion="misiones" id="bMisiones"><span class="ico">🎯</span><span>Misiones</span><i class="punto" id="nMisiones"></i></button>
+      <button data-accion="reto" id="bReto"><span class="ico">📅</span><span>Reto</span></button>
       <button data-accion="portal" id="bPortal"><span class="ico">🌌</span><span>Portal</span></button>
       <button data-accion="recompensas" id="bLogin"><span class="ico">🎁</span><span>Diaria</span><i class="punto" id="nLogin"></i></button>
       <button data-accion="ranking" id="bRanking" hidden><span class="ico">🏆</span><span>Ranking</span></button>
@@ -282,11 +306,32 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
 
   <section class="pantalla" id="ranking"><div class="contenido">
     <h2>🏆 RANKING MUNDIAL</h2>
-    <div class="pestanasRk"><button data-rk="puntos">Mejor puntuación</button><button data-rk="oleada">Mejor oleada</button></div>
+    <div class="pestanasRk"><button data-rk="temporada">Temporada</button><button data-rk="puntos">Mejor puntuación</button><button data-rk="oleada">Mejor oleada</button></div>
+    <p class="ayuda" id="rkTemp"></p>
     <p id="rkYo" role="status"></p>
     <ol id="rkLista"></ol>
     <p class="ayuda" id="rkNota"></p>
     <button class="principal" data-accion="menu">VOLVER</button>
+  </div></section>
+
+  <section class="pantalla" id="reto"><div class="contenido">
+    <h2>📅 DESAFÍO DIARIO</h2>
+    <div class="tarjetaReto"><h3 id="retoNombre"></h3><p id="retoDesc"></p><small id="retoTiempo"></small></div>
+    <p id="retoYo" role="status"></p>
+    <button class="principal" data-accion="jugarReto" id="bJugarReto">▶ JUGAR EL DESAFÍO</button>
+    <h3>RANKING DE HOY</h3>
+    <ol id="retoLista"></ol>
+    <p class="ayuda" id="retoNota"></p>
+    <button data-accion="menu">VOLVER</button>
+  </div></section>
+
+  <section class="pantalla" id="jugador"><div class="contenido">
+    <h2 id="pjNombre"></h2>
+    <canvas id="pjNave" width="300" height="300"></canvas>
+    <p id="pjTitulo"></p>
+    <ul id="pjDatos"></ul>
+    <p class="ayuda" id="pjNota"></p>
+    <button class="principal" data-accion="ranking">VOLVER AL RANKING</button>
   </div></section>
 
   <section class="pantalla" id="ajustes"><div class="contenido">
@@ -515,6 +560,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
     <button class="principal" data-accion="cerrarAdmin">VOLVER</button>
   </div></section>
 </div></div>
+<div id="toast" role="status"></div>
 
 <script>
 "use strict";
@@ -620,9 +666,25 @@ const TITULOS = [
   { id: "santa", nombre: "Ayudante de Santa", desc: "Recoge 25 regalos.", ok: () => perfil.regalos >= 25 },
   { id: "heroeNavidad", nombre: "Héroe de la Navidad", desc: "Completa la Operación Navidad.", ok: () => perfil.campana.paso >= CAMPANA.length },
   { id: "coleccionista", nombre: "Coleccionista", desc: "Consigue 8 aspectos.", ok: () => perfil.aspectos.length >= 8 },
+  { id: "campeon", nombre: "🏅 Campeón de temporada", desc: "Queda 1.º en una temporada semanal del ranking.", exclusivo: true, ok: () => concedidos.includes("campeon") },
+  { id: "fundador", nombre: "⭐ Fundador", desc: "Eres uno de los 50 primeros jugadores.", exclusivo: true, ok: () => concedidos.includes("fundador") },
   { id: "owner", nombre: "👑 OWNER", desc: "Exclusivo del dueño del juego. Solo lo concede el administrador.", exclusivo: true, ok: () => esOwner }
 ];
-let esOwner = false;
+let esOwner = false, concedidos = [];
+const RETOS = [
+  { id: "cristal", nombre: "Cristal", desc: "Empiezas con solo 1 de vida.", pts: 2.5, vida1: true },
+  { id: "enjambre", nombre: "Enjambre", desc: "Muchos más enemigos a la vez.", pts: 1.5, cupo: 1.5, tope: 5 },
+  { id: "blindados", nombre: "Blindados", desc: "Los enemigos tienen un 60 % más de vida.", pts: 1.6, vida: 1.6 },
+  { id: "sinbombas", nombre: "Sin bombas", desc: "Hoy no puedes usar bombas.", pts: 1.4, sinBombas: true },
+  { id: "sinescudo", nombre: "Sin escudo", desc: "Hoy no puedes activar el escudo.", pts: 1.4, sinEscudo: true },
+  { id: "golpedoble", nombre: "Golpe doble", desc: "Cada impacto te quita 1 vida más.", pts: 1.8, dano: 1 },
+  { id: "pesada", nombre: "Nave pesada", desc: "Tu nave es un 30 % más lenta.", pts: 1.5, vel: .7 },
+  { id: "veloces", nombre: "Enemigos veloces", desc: "Los enemigos van un 40 % más rápido.", pts: 1.5, enVel: 1.4 }
+];
+const modReto = () => (typeof J !== "undefined" && J?.reto) ? RETOS.find(r => r.id === J.reto.id) : null;
+const ptsReto = () => modReto()?.pts || 1;
+const retoDelDia = () => ({ dia: new Date().toISOString().slice(0, 10), mod: RETOS[Math.floor(Date.now() / 864e5) % RETOS.length] });
+function toast(txt) { const e = $("toast"); e.textContent = txt; e.classList.add("ver"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("ver"), 4500); }
 const tituloPorId = id => TITULOS.find(t => t.id === id);
 function tituloActual() {
   const t = tituloPorId(perfil.titulo);
@@ -639,7 +701,12 @@ async function cargarYo() {                       // el servidor es quien dice s
   if (!online || !token || !cuentaId || cuentaId === "invitado") { esOwner = false; return; }
   const r = await api("yo");
   if (r.status !== 200) return;
-  esOwner = !!r.datos.owner;
+  esOwner = !!r.datos.owner; concedidos = Array.isArray(r.datos.concedidos) ? r.datos.concedidos.filter(x => typeof x === "string") : [];
+  const c = await api("premios/cobrar", "POST", {});          // premios de temporadas cerradas
+  if (c.status === 200 && c.datos.gemas > 0) {
+    perfil.cristales += c.datos.gemas; guardarPerfil();
+    toast("🏆 Premio de temporada: +" + c.datos.gemas + " 💎 (puesto " + c.datos.premios.map(p => "#" + p.puesto).join(", ") + ")");
+  }
   const quiero = tituloActual()?.id || null;
   if (quiero !== (r.datos.titulo || null) && perfil.titulo) api("titulo", "PUT", { titulo: perfil.titulo });
   if (estado === "menu") pintarBotonesMenu();
@@ -783,6 +850,7 @@ function limpiarPerfil(p) {
     colores: {}, mejoras: {},
     partidas: entero(p.partidas, 0, 1e9), jefes: entero(p.jefes, 0, 1e9), mejorOleada: entero(p.mejorOleada, 0, 1e6)
   };
+  r.retoDia = typeof p.retoDia === "string" ? p.retoDia.replace(/[^0-9-]/g, "").slice(0, 10) : "";
   r.titulo = typeof p.titulo === "string" ? p.titulo.replace(/[^A-Za-z0-9]/g, "").slice(0, 20) : "";
   r.bajas = entero(p.bajas, 0, 1e9); r.mejorCombo = entero(p.mejorCombo, 0, 1e6);
   r.logros = LOGROS.map(l => l.id).filter(id => p.logros?.includes?.(id));
@@ -1718,7 +1786,7 @@ function limpiarEscena() {
   jefe = null; temblor = destello = 0; teclas.clear();
   estela = []; anillos = []; herida = camaraLenta = avisoJefe = 0;
 }
-function nuevaPartida() {
+function nuevaPartida(reto = null) {
   const previa = J ? null : leerPartida();
   if (previa && !previa.J.trampas) premiar(previa.J);   // no se pierden los cristales
   borrarPartida();
@@ -1735,9 +1803,15 @@ function nuevaPartida() {
     energia: 0, ultiHasta: 0, revive: n.id === "fenix" ? 1 : 0, frio: n.id === "copo" ? 1 : 0, pendiente: false, trampas: false, dios: false, infinito: false
   };
   aplicarAspecto(aspectoActual());
+  if (reto && reto.id) {
+    const m = RETOS.find(r => r.id === reto.id); J.reto = { id: m.id, dia: String(reto.dia) };
+    if (m.vida1) J.vida = 1;
+    if (m.vel) J.vel *= m.vel;
+    if (m.sinBombas) J.bombas = 0;
+  } else J.reto = null;
   limpiarEscena(); T = 0;
   cambiar("jugando");
-  anunciar(`¡BUENA SUERTE, ${perfil.piloto.toUpperCase()}!`);
+  anunciar(J.reto ? `DESAFÍO: ${modReto().nombre.toUpperCase()}` : `¡BUENA SUERTE, ${perfil.piloto.toUpperCase()}!`);
 }
 
 function aplicarAspecto(skin) {
@@ -1771,6 +1845,7 @@ function limpiarPartida(p) {
     drones: n("drones", 0, 3, 0), perfora: n("perfora", 0, 3, 0), critico: limitar(r("critico", 0), 0, .5), explosivo: n("explosivo", 0, 3, 0),
     vampiro: n("vampiro", 0, 3, 0), vampCont: n("vampCont", 0, 999, 0), energia: n("energia", 0, 100, 0), ultiHasta: r("ultiHasta", 0), revive: n("revive", 0, 1, 0), frio: n("frio", 0, 1, 0),
     aspecto: String(o.aspecto || ""), b: ASPECTOS.find(a => a.id === o.aspecto)?.bono || {}, coposRun: n("coposRun", 0, 1e9, 0), restoCopo: r("restoCopo", 0), restoMoneda: r("restoMoneda", 0),
+    reto: RETOS.some(r => r.id === o.reto?.id) ? { id: o.reto.id, dia: String(o.reto.dia || "").replace(/[^0-9-]/g, "").slice(0, 10) } : null,
     pendiente: !!o.pendiente, trampas: !!o.trampas, dios: !!o.dios, infinito: !!o.infinito
   } };
 }
@@ -1892,6 +1967,7 @@ function rayoUlti(dt) {
 }
 const posDron = i => { const a = T * 1.8 + i * TAU / J.drones; return { x: J.x + Math.cos(a) * 56, y: J.y + Math.sin(a) * 30 }; };
 function usarBomba() {
+  if (modReto()?.sinBombas) return anunciar("HOY NO HAY BOMBAS", 1);
   if (J.bombas <= 0) return anunciar("NO TE QUEDAN BOMBAS", 1);
   if (!J.infinito) J.bombas--;
   evento("bombas");
@@ -1912,6 +1988,7 @@ function coposDePartida(n) {
   J.restoCopo -= enteros; J.coposRun += darCopos(enteros);
 }
 function activarEscudo() {
+  if (modReto()?.sinEscudo) return anunciar("HOY NO HAY ESCUDO", 1);
   if (T < J.escudoListo) return anunciar(`ESCUDO RECARGANDO: ${Math.ceil(J.escudoListo - T)} s`, .8);
   J.escudoHasta = Math.max(J.escudoHasta, T + duracionEscudo());
   J.escudoListo = T + (J.infinito ? 0 : J.recarga);
@@ -1937,7 +2014,11 @@ function terminar() {
   J.vida = 0;
   borrarPartida();
   let nuevo = false, ganados = 0;
-  if (!J.trampas) {
+  if (!J.trampas && J.reto) {                       // el desafío diario no cuenta para récords ni para el ranking general
+    ganados = premiar(J);
+    if (J.oleada >= 2 && perfil.retoDia !== J.reto.dia && J.reto.dia === retoDelDia().dia) { perfil.retoDia = J.reto.dia; perfil.cristales += 50; ganados += 50; guardarPerfil(); }
+    enviarReto(J.puntos, J.oleada, J.reto.dia);
+  } else if (!J.trampas) {
     nuevo = J.puntos > (records[0]?.puntos || 0);
     records.push({ puntos: J.puntos, nivel: J.nivel, oleada: J.oleada, dif: J.dif, piloto: perfil.piloto });
     records.sort((a, b) => b.puntos - a.puntos);
@@ -1947,7 +2028,7 @@ function terminar() {
     ganados = premiar(J);
     enviarPuntuacion(J.puntos, J.oleada, J.nivel, J.dif);
   }
-  $("resumen").textContent = `${nuevo ? "🏆 ¡NUEVO RÉCORD! · " : ""}${J.puntos} puntos · Nivel ${J.nivel} · Oleada ${J.oleada} · Mejor combo ${J.mejorCombo} · ${J.trampas ? "Partida con trucos: no cuenta" : "+" + ganados + " 💎" + (J.coposRun ? ` · +${J.coposRun} ❄` : "")}`;
+  $("resumen").textContent = `${J.reto ? "📅 Desafío «" + modReto().nombre + "» · " : ""}${nuevo ? "🏆 ¡NUEVO RÉCORD! · " : ""}${J.puntos} puntos · Nivel ${J.nivel} · Oleada ${J.oleada} · Mejor combo ${J.mejorCombo} · ${J.trampas ? "Partida con trucos: no cuenta" : "+" + ganados + " 💎" + (J.coposRun ? ` · +${J.coposRun} ❄` : "")}`;
   $("records").replaceChildren(...records.map(r => {
     const li = document.createElement("li");
     li.textContent = `${String(r.piloto || "Piloto").slice(0, 14)}: ${Number(r.puntos) || 0} puntos (oleada ${Number(r.oleada) || 1})`;
@@ -2047,15 +2128,15 @@ const TIPOS = {
   mini:       { vida: () => 1,              vel: 150, r: 11, pts: 5,  xp: 3,  color: "#55ff9a", desde: 99, peso: 0 }
 };
 const MAX_BOMBAS = 4;
-const escalaVida = () => 1 + (J.oleada - 1) * .07;                      // +7 % de vida por oleada
-const danoEnemigo = () => Math.min(4, 1 + Math.floor((J.oleada - 1) / 10)); // +1 de daño cada 10 oleadas (máx. 4)
-const topeEnPantalla = () => Math.min(20, 9 + Math.floor(J.oleada / 3));
-const cupoOleada = () => 6 + Math.floor(J.oleada * 3.5);
+const escalaVida = () => (1 + (J.oleada - 1) * .07) * (modReto()?.vida || 1);                      // +7 % de vida por oleada
+const danoEnemigo = () => Math.min(4, 1 + Math.floor((J.oleada - 1) / 10)) + (modReto()?.dano || 0); // +1 de daño cada 10 oleadas (máx. 4)
+const topeEnPantalla = () => Math.min(20, 9 + Math.floor(J.oleada / 3)) + (modReto()?.tope || 0);
+const cupoOleada = () => Math.round((6 + Math.floor(J.oleada * 3.5)) * (modReto()?.cupo || 1));
 function crearEnemigo(tipo, x = azar(35, W - 35), y = -35) {
   const t = TIPOS[tipo], vida = Math.max(1, Math.round(t.vida(J.oleada) * escalaVida()));
   enemigos.push({
     tipo, x, y, r: t.r, vida, vidaMax: vida, fase: azar(0, TAU), flash: 0,
-    vel: t.vel * (1 + Math.min(J.oleada, 30) * .025) * J.d.vel,
+    vel: t.vel * (1 + Math.min(J.oleada, 30) * .025) * J.d.vel * (modReto()?.enVel || 1),
     tiro: T + azar(.8, 2.2)
   });
 }
@@ -2090,7 +2171,7 @@ function matar(e, conCombo = true) {
   }
   anillos.push({ x: e.x, y: e.y, r: e.r * .5, v: 190, t: .3, color: t.color });
   evento("bajas"); if (conCombo) evento("combo", J.combo); evento("puntos", J.puntos);
-  const pts = Math.round(t.pts * mult * J.d.puntos * (1 + (J.b.puntos || 0)));
+  const pts = Math.round(t.pts * mult * J.d.puntos * ptsReto() * (1 + (J.b.puntos || 0)));
   J.puntos += pts; J.xp += t.xp * (1 + (J.b.xp || 0)); coposDePartida(1 / 3);
   if (e.tipo !== "mini") J.bajas++;
   flotar(e.x, e.y, "+" + pts);
@@ -2172,7 +2253,7 @@ function danarJefe(d) {
   for (let i = 0; i < 3; i++) anillos.push({ x: jefe.x, y: jefe.y, r: 10 + i * 25, v: 500 - i * 100, t: .9, color: i % 2 ? "#ffffff" : color });
   for (let i = 0; i < 18; i++) objetos.push({ tipo: "moneda", x: jefe.x + azar(-70, 70), y: jefe.y + azar(-40, 40), valor: 2 });
   objetos.push({ tipo: "vida", x: jefe.x, y: jefe.y });
-  J.puntos += Math.round(600 * J.d.puntos); J.xp += 65;
+  J.puntos += Math.round(600 * J.d.puntos * ptsReto()); J.xp += 65;
   for (const e of enemigos) explotar(e.x, e.y, TIPOS[e.tipo].color, 14);
   enemigos = []; jefe = null; balasE = []; temblor = 22; destello = .7; camaraLenta = 1.1;
   SFX.bomba();
@@ -2701,7 +2782,7 @@ function pintarTitulos() {
   const act = tituloActual()?.id;
   $("titulos").replaceChildren(...TITULOS.map(t => {
     const libre = t.ok(), puesto = act === t.id;
-    return carta(t.nombre, t.desc, puesto ? "✔ En uso" : libre ? "Equipar" : t.exclusivo ? "🔒 Solo Owner" : "🔒 Bloqueado", puesto, !libre, () => equiparTitulo(t.id));
+    return carta(t.nombre, t.desc, puesto ? "✔ En uso" : libre ? "Equipar" : t.id === "owner" ? "🔒 Solo Owner" : t.exclusivo ? "🔒 Exclusivo" : "🔒 Bloqueado", puesto, !libre, () => equiparTitulo(t.id));
   }));
 }
 function usarConjunto(c) {
@@ -2777,7 +2858,7 @@ function cerrarSesion(guardar = true) {
   if (guardar && cuentaId) { guardarPartida(); guardarPerfil(); }
   if (token && guardar) { try { subir(); api("salir", "POST", {}); } catch {} }
   try { sessionStorage.removeItem("gi_sesion"); localStorage.removeItem("gi_sesion"); } catch {}
-  token = null; cuentaId = null; adminAbierto = false; esOwner = false; J = null; jefe = null; limpiarEscena();
+  token = null; cuentaId = null; adminAbierto = false; esOwner = false; concedidos = []; J = null; jefe = null; limpiarEscena();
   perfil = limpiarPerfil(null); records = []; modoSesion = "entrar"; cambiar("sesion");
 }
 function traerProgreso(traer, id) {
@@ -2982,25 +3063,90 @@ async function enviarPuntuacion(puntos, oleada, nivel, dif) {
   await subir();
   await api("puntuacion", "POST", { puntos, oleada, nivel, dif });
 }
-let rkTipo = "puntos";
+async function enviarReto(puntos, oleada, dia) {
+  if (!online || !token || cuentaId === "invitado") return;
+  await subir();
+  await api("reto", "POST", { dia, puntos, oleada });
+}
+function filaTop(i, nombre, sub, valor, extra) {
+  const li = document.createElement("li"), pos = document.createElement("span"), nom = document.createElement("span"), val = document.createElement("span"), s2 = document.createElement("small");
+  li.className = (String(nombre).toLowerCase() === nombreCuenta().toLowerCase() ? "yo " : "") + (i < 3 ? "top" : "");
+  pos.className = "pos"; pos.textContent = ["🥇", "🥈", "🥉"][i] || i + 1;
+  nom.className = "nom"; nom.textContent = nombre; s2.textContent = sub; nom.append(s2);
+  val.className = "val"; val.textContent = Number(valor).toLocaleString("es-ES");
+  li.append(pos, nom, val); return li;
+}
+let retoReloj = 0;
+async function pintarReto() {
+  const { dia, mod } = retoDelDia();
+  $("retoNombre").textContent = mod.nombre;
+  $("retoDesc").textContent = `${mod.desc} Puntos ×${String(mod.pts).replace(".", ",")}.`;
+  const fin = Date.parse(dia + "T00:00:00Z") + 864e5;
+  $("retoTiempo").textContent = `Cambia en ${lapso(fin - Date.now())} (a las 00:00 UTC) · primer intento del día: +50 💎 al llegar a la oleada 2`;
+  $("bJugarReto").textContent = "▶ JUGAR EL DESAFÍO";
+  $("retoLista").replaceChildren(); $("retoYo").textContent = ""; $("retoNota").textContent = "";
+  if (!online) { $("retoNota").textContent = "Abre el juego en su dirección web para ver el ranking del día."; return; }
+  if (cuentaId === "invitado") $("retoNota").textContent = "Entra con una cuenta para aparecer en el ranking del día.";
+  const r = await api("reto");
+  if (estado !== "reto" || r.status !== 200) return;
+  const d = r.datos;
+  $("retoYo").textContent = d.yo ? `Tu mejor hoy: ${d.yo.puntos.toLocaleString("es-ES")} · puesto #${d.yo.puesto} de ${d.jugadores}` : `Aún no has jugado hoy · ${d.jugadores} jugadores`;
+  if (!d.filas.length && cuentaId !== "invitado") $("retoNota").textContent = "Nadie ha jugado todavía hoy: ¡sé el primero!";
+  $("retoLista").replaceChildren(...d.filas.map((f, i) => filaTop(i, f.nombre, `oleada ${f.oleada}`, f.puntos)));
+}
+function jugarReto() {
+  if (estado === "reto" && leerPartida() && performance.now() > confirmaNueva) {
+    confirmaNueva = performance.now() + 4000; $("bJugarReto").textContent = "¿Borrar la partida guardada? Pulsa otra vez"; return;
+  }
+  confirmaNueva = 0;
+  const { dia, mod } = retoDelDia();
+  nuevaPartida({ id: mod.id, dia });
+}
+const fechaCorta = t => new Date(t).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+async function verJugador(nombre) {
+  cambiar("jugador");
+  $("pjNombre").textContent = nombre; $("pjTitulo").textContent = ""; $("pjDatos").replaceChildren(); $("pjNota").textContent = "Cargando…";
+  $("pjNave").getContext("2d").clearRect(0, 0, 300, 300);
+  const r = await api("jugador?nombre=" + encodeURIComponent(nombre));
+  if (estado !== "jugador") return;
+  if (r.status !== 200) { $("pjNota").textContent = r.datos.error || "No se pudo cargar el perfil."; return; }
+  const d = r.datos, p = d.perfil; $("pjNota").textContent = "";
+  $("pjNombre").textContent = d.nombre;
+  const t = tituloPorId(d.titulo);
+  $("pjTitulo").replaceChildren();
+  if (t) { const tg = document.createElement("span"); tg.className = "tit" + (t.id === "owner" ? " owner" : t.exclusivo ? " especial" : ""); tg.textContent = t.nombre; tg.style.margin = "0"; $("pjTitulo").append(tg); }
+  try {
+    const nave = NAVES.find(n => n.id === p.nave) || NAVES[0], skin = ASPECTOS.find(a => a.id === p.aspecto);
+    const col = { ...COLORES, ...p.colores };
+    const spr = skin ? crearAspecto(skin, 0) : crearNave(nave, p.patron === "arcoiris" ? { ...col, casco: "#e05cff" } : col, p.patron === "arcoiris" ? "liso" : (p.patron || "liso"));
+    $("pjNave").getContext("2d").drawImage(spr.c, 0, 0, 300, 300);
+  } catch {}
+  const dato = (k, v) => { const li = document.createElement("li"), b = document.createElement("b"); b.textContent = Number(v).toLocaleString("es-ES"); li.append(b, k); return li; };
+  const li = (k, v) => { const e = document.createElement("li"), b = document.createElement("b"); b.textContent = v; e.append(b, k); return e; };
+  $("pjDatos").replaceChildren(dato("Mejor puntuación", d.mejorPuntos), dato("Mejor oleada", d.mejorOleada), dato("Partidas en el ranking", d.partidas), dato("Enemigos destruidos", p.bajas),
+    dato("Jefes derrotados", p.jefes), dato("Mejor combo", p.mejorCombo), dato("Logros", p.logros), li("Jugando desde", fechaCorta(d.desde)));
+}
+let rkTipo = "temporada";
 async function cargarRanking(tipo = rkTipo) {
   rkTipo = tipo;
   document.querySelectorAll("[data-rk]").forEach(b => b.classList.toggle("activo", b.dataset.rk === tipo));
-  $("rkLista").replaceChildren(); $("rkYo").textContent = "Cargando…"; $("rkNota").textContent = "";
+  $("rkLista").replaceChildren(); $("rkYo").textContent = "Cargando…"; $("rkNota").textContent = ""; $("rkTemp").textContent = "";
   const r = await api("ranking?tipo=" + tipo + "&n=50");
   if (rkTipo !== tipo || estado !== "ranking") return;
   if (r.status !== 200) { $("rkYo").textContent = r.datos.error || "No se pudo cargar el ranking."; return; }
-  const d = r.datos, medallas = ["🥇", "🥈", "🥉"], yo = nombreCuenta().toLowerCase();
+  const d = r.datos;
+  if (tipo === "temporada" && d.temporada) $("rkTemp").textContent = `Temporada ${d.temporada.n + 1} · termina en ${lapso(d.temporada.fin - Date.now())} · Premios: 🥇 ${d.temporada.premios[0]} 💎 y título 🏅 Campeón · 🥈 ${d.temporada.premios[1]} 💎 · 🥉 ${d.temporada.premios[2]} 💎`;
+  const medallas = ["🥇", "🥈", "🥉"], yo = nombreCuenta().toLowerCase();
   $("rkYo").textContent = d.yo ? `Tu puesto: #${d.yo.puesto} de ${d.jugadores}` : cuentaId === "invitado" ? "" : `Aún no has puntuado · ${d.jugadores} jugadores`;
   if (!d.filas.length) $("rkNota").textContent = "Todavía no hay partidas: sé el primero.";
   else if (cuentaId === "invitado") $("rkNota").textContent = "Entra con una cuenta para aparecer en el ranking.";
   $("rkLista").replaceChildren(...d.filas.map((f, i) => {
     const li = document.createElement("li"), pos = document.createElement("span"), nom = document.createElement("span"), val = document.createElement("span"), sub = document.createElement("small");
-    li.className = (String(f.nombre).toLowerCase() === yo ? "yo " : "") + (i < 3 ? "top" : "");
+    li.className = (String(f.nombre).toLowerCase() === yo ? "yo " : "") + (i < 3 ? "top" : ""); li.dataset.nombre = f.nombre; li.title = "Ver perfil"; li.onclick = () => verJugador(f.nombre);
     pos.className = "pos"; pos.textContent = medallas[i] || i + 1;
     nom.className = "nom"; nom.textContent = f.nombre;
     const tf = tituloPorId(f.titulo);
-    if (tf) { const tg = document.createElement("span"); tg.className = "tit" + (tf.exclusivo ? " owner" : ""); tg.textContent = tf.nombre; nom.append(tg); }
+    if (tf) { const tg = document.createElement("span"); tg.className = "tit" + (tf.id === "owner" ? " owner" : tf.exclusivo ? " especial" : ""); tg.textContent = tf.nombre; nom.append(tg); }
     sub.textContent = tipo === "oleada" ? `${Number(f.puntos).toLocaleString("es-ES")} puntos · nivel ${f.nivel}` : `oleada ${f.oleada} · nivel ${f.nivel} · ${f.dif}`;
     nom.append(sub);
     val.className = "val"; val.textContent = Number(tipo === "oleada" ? f.oleada : f.puntos).toLocaleString("es-ES");
@@ -3220,6 +3366,8 @@ const ACCIONES = {
   conjuntoNavidad,
   ajustes: () => cambiar("ajustes"),
   ranking: () => { cambiar("ranking"); cargarRanking(); },
+  reto: () => { cambiar("reto"); pintarReto(); },
+  jugarReto,
   invitado: () => entrarCuenta("invitado", false),
   cerrarSesion: () => cerrarSesion(),
   crearDesdeInvitado: () => { modoSesion = "crear"; cambiar("sesion"); },

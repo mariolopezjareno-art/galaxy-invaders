@@ -50,3 +50,26 @@ CREATE TABLE IF NOT EXISTS titulos (
   titulo     TEXT,
   owner      INTEGER NOT NULL DEFAULT 0     -- 1 = puede usar el título exclusivo Owner (solo lo concede el admin)
 );
+
+CREATE TABLE IF NOT EXISTS concedidos (          -- títulos concedidos por el servidor (p. ej. Campeón de temporada)
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  titulo     TEXT NOT NULL,
+  PRIMARY KEY (usuario_id, titulo)
+);
+
+CREATE TABLE IF NOT EXISTS premios (             -- premios de fin de temporada pendientes de cobrar
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  temporada  INTEGER NOT NULL,
+  puesto     INTEGER NOT NULL,
+  gemas      INTEGER NOT NULL,
+  cobrado    INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (usuario_id, temporada)
+);
+
+CREATE TABLE IF NOT EXISTS retos (               -- mejor resultado de cada jugador en el desafío de cada día
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  dia        TEXT NOT NULL,
+  puntos     INTEGER NOT NULL,
+  oleada     INTEGER NOT NULL,
+  PRIMARY KEY (usuario_id, dia)
+);

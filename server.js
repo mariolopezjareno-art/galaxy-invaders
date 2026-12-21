@@ -50,10 +50,15 @@ async function abrirDB() {
   }
 }
 // Identificadores de títulos que puede elegir un jugador (los nombres y requisitos viven en el juego). 'owner' es exclusivo: solo con permiso del admin.
-const TITULOS_VALIDOS = new Set(['recluta', 'primerVuelo', 'cazador', 'exterminador', 'azote', 'matajefes', 'rompedioses', 'imparable', 'maestroCombo', 'veterano', 'leyenda', 'mito', 'santa', 'heroeNavidad', 'coleccionista', 'owner']);
-const mejorPorUsuario = (orden, extra) => `SELECT nombre, puntos, oleada, nivel, dif FROM (
+const TITULOS_VALIDOS = new Set(['recluta', 'primerVuelo', 'cazador', 'exterminador', 'azote', 'matajefes', 'rompedioses', 'imparable', 'maestroCombo', 'veterano', 'leyenda', 'mito', 'santa', 'heroeNavidad', 'coleccionista', 'owner', 'campeon', 'fundador']);
+const FUNDADORES = 50;                                        // los 50 primeros jugadores registrados reciben el título Fundador
+const PREMIOS_TEMPORADA = [300, 200, 100];                    // gemas para el top 3 de cada temporada
+const SEMANA = 7 * 864e5, EPOCA = Date.UTC(2026, 0, 5);      // las temporadas duran una semana y empiezan el lunes a las 00:00 UTC
+const temporadaDe = (t = Date.now()) => { const n = Math.floor((t - EPOCA) / SEMANA); return { n, ini: EPOCA + n * SEMANA, fin: EPOCA + (n + 1) * SEMANA }; };
+const diaDe = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
+const mejorPorUsuario = (orden, extra, donde = '') => `SELECT nombre, puntos, oleada, nivel, dif FROM (
   SELECT u.nombre, p.puntos, p.oleada, p.nivel, p.dif, p.fecha, ROW_NUMBER() OVER (PARTITION BY p.usuario_id ORDER BY ${orden}) AS rn
-  FROM partidas p JOIN usuarios u ON u.id = p.usuario_id) t WHERE rn = 1 ORDER BY ${extra} LIMIT ?`;
+  FROM partidas p JOIN usuarios u ON u.id = p.usuario_id ${donde}) t WHERE rn = 1 ORDER BY ${extra} LIMIT ?`;
 const Q = {
   usuarioPorNombre: 'SELECT * FROM usuarios WHERE LOWER(nombre) = LOWER(?)',
   crearUsuario: 'INSERT INTO usuarios (nombre, sal, hash, creado, ultimo) VALUES (?, ?, ?, ?, ?)',
@@ -74,7 +79,23 @@ const Q = {
   posPuntos: 'SELECT COUNT(*) AS n FROM (SELECT MAX(puntos) AS m FROM partidas GROUP BY usuario_id) t WHERE m > ?',
   posOleada: 'SELECT COUNT(*) AS n FROM (SELECT MAX(oleada) AS m FROM partidas GROUP BY usuario_id) t WHERE m > ?',
   jugadores: 'SELECT COUNT(*) AS n FROM usuarios',
-  titulosVisibles: 'SELECT u.nombre, t.titulo, t.owner FROM titulos t JOIN usuarios u ON u.id = t.usuario_id WHERE t.titulo IS NOT NULL OR t.owner = 1',
+  titulosVisibles: 'SELECT u.id AS uid, u.nombre, t.titulo, t.owner FROM titulos t JOIN usuarios u ON u.id = t.usuario_id WHERE t.titulo IS NOT NULL OR t.owner = 1',
+  concedidosTodos: 'SELECT usuario_id, titulo FROM concedidos',
+  concedidosDe: 'SELECT titulo FROM concedidos WHERE usuario_id = ?',
+  concederTitulo: 'INSERT INTO concedidos (usuario_id, titulo) VALUES (?, ?) ON CONFLICT DO NOTHING',
+  rankingTemporada: mejorPorUsuario('p.puntos DESC, p.fecha ASC', 'puntos DESC, fecha ASC', 'WHERE p.fecha >= ? AND p.fecha < ?'),
+  mejorTemp: 'SELECT MAX(puntos) AS v FROM partidas WHERE usuario_id = ? AND fecha >= ? AND fecha < ?',
+  posTemp: 'SELECT COUNT(*) AS n FROM (SELECT MAX(puntos) AS m FROM partidas WHERE fecha >= ? AND fecha < ? GROUP BY usuario_id) t WHERE m > ?',
+  topTemp: 'SELECT usuario_id, MAX(puntos) AS m FROM partidas WHERE fecha >= ? AND fecha < ? GROUP BY usuario_id ORDER BY m DESC, MIN(fecha) ASC LIMIT 3',
+  darPremio: 'INSERT INTO premios (usuario_id, temporada, puesto, gemas, cobrado) VALUES (?, ?, ?, ?, 0) ON CONFLICT DO NOTHING',
+  cobrarPremios: 'UPDATE premios SET cobrado = 1 WHERE usuario_id = ? AND cobrado = 0 RETURNING temporada, puesto, gemas',
+  ponerReto: `INSERT INTO retos (usuario_id, dia, puntos, oleada) VALUES (?, ?, ?, ?) ON CONFLICT (usuario_id, dia) DO UPDATE SET puntos = excluded.puntos, oleada = excluded.oleada`,
+  miReto: 'SELECT puntos, oleada FROM retos WHERE usuario_id = ? AND dia = ?',
+  topReto: 'SELECT u.nombre, r.puntos, r.oleada FROM retos r JOIN usuarios u ON u.id = r.usuario_id WHERE r.dia = ? ORDER BY r.puntos DESC, r.oleada DESC LIMIT 20',
+  posReto: 'SELECT COUNT(*) AS n FROM retos WHERE dia = ? AND puntos > ?',
+  jugadoresReto: 'SELECT COUNT(*) AS n FROM retos WHERE dia = ?',
+  jugadorPublico: 'SELECT u.id, u.nombre, u.creado, g.perfil FROM usuarios u LEFT JOIN guardados g ON g.usuario_id = u.id WHERE LOWER(u.nombre) = LOWER(?)',
+  resumenJugador: 'SELECT COUNT(*) AS partidas, MAX(puntos) AS puntos, MAX(oleada) AS oleada FROM partidas WHERE usuario_id = ?',
   miTitulo: 'SELECT titulo, owner FROM titulos WHERE usuario_id = ?',
   ponerTitulo: `INSERT INTO titulos (usuario_id, titulo, owner) VALUES (?, ?, 0) ON CONFLICT (usuario_id) DO UPDATE SET titulo = excluded.titulo`,
   ponerOwner: `INSERT INTO titulos (usuario_id, titulo, owner) VALUES (?, ?, ?) ON CONFLICT (usuario_id) DO UPDATE SET titulo = excluded.titulo, owner = excluded.owner`,
@@ -148,6 +169,31 @@ async function datosGuardado(id) {
   return g ? { perfil: JSON.parse(g.perfil), partida: g.partida ? JSON.parse(g.partida) : null, records: JSON.parse(g.records), ajustes: JSON.parse(g.ajustes), ts: g.ts } : null;
 }
 
+/* ---------- Temporadas, títulos concedidos ---------- */
+async function cerrarTemporadas() {        // al empezar una semana nueva se reparten los premios de la anterior (solo una vez)
+  const actual = temporadaDe().n, fila = await db.get(Q.leerConfig, ['temporada_cerrada']);
+  let ult = fila ? Number(fila.valor) : null;
+  if (ult === null) { await db.run(Q.ponerConfig, ['temporada_cerrada', String(actual - 1)]); return; }   // primera vez: no se premia el pasado
+  for (let n = ult + 1; n < actual; n++) {
+    const t = { ini: EPOCA + n * SEMANA, fin: EPOCA + (n + 1) * SEMANA };
+    const top = await db.all(Q.topTemp, [t.ini, t.fin]);
+    for (let i = 0; i < top.length; i++) {
+      await db.run(Q.darPremio, [top[i].usuario_id, n, i + 1, PREMIOS_TEMPORADA[i]]);
+      if (i === 0) await db.run(Q.concederTitulo, [top[i].usuario_id, 'campeon']);
+    }
+    await db.run(Q.ponerConfig, ['temporada_cerrada', String(n)]);
+  }
+}
+async function titulosPermitidos(usuarioId) {
+  const t = await db.get(Q.miTitulo, [usuarioId]), c = (await db.all(Q.concedidosDe, [usuarioId])).map(x => x.titulo);
+  if (Number(usuarioId) <= FUNDADORES) c.push('fundador');
+  return { owner: Number(t?.owner) === 1, concedidos: c, elegido: t?.titulo || null };
+}
+const tituloValido = (p, id) => TITULOS_VALIDOS.has(id) && (id === 'owner' ? p.owner : id === 'campeon' || id === 'fundador' ? p.concedidos.includes(id) : true);
+const colorHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null;
+const idCorto = v => typeof v === 'string' && /^[A-Za-z0-9_]{1,24}$/.test(v) ? v : '';
+const nat = (v, max = 1e9) => Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0;
+
 /* ---------- API ---------- */
 async function api(req, res, ruta, url) {
   const ip = ipDe(req);
@@ -178,26 +224,47 @@ async function api(req, res, ruta, url) {
   }
 
   if (req.method === 'GET' && ruta === 'ranking') {
-    const tipo = url.searchParams.get('tipo') === 'oleada' ? 'oleada' : 'puntos';
-    const n = Math.min(100, Math.max(1, Number(url.searchParams.get('n')) || 50));
-    const filas = await db.all(tipo === 'oleada' ? Q.rankingOleada : Q.rankingPuntos, [n]);
+    await cerrarTemporadas();
+    const tp = url.searchParams.get('tipo'), tipo = tp === 'oleada' ? 'oleada' : tp === 'temporada' ? 'temporada' : 'puntos';
+    const n = Math.min(100, Math.max(1, Number(url.searchParams.get('n')) || 50)), T = temporadaDe();
+    const filas = await db.all(tipo === 'oleada' ? Q.rankingOleada : tipo === 'temporada' ? Q.rankingTemporada : Q.rankingPuntos, tipo === 'temporada' ? [T.ini, T.fin, n] : [n]);
     const tit = new Map((await db.all(Q.titulosVisibles)).map(t => [t.nombre.toLowerCase(), t]));
-    for (const f of filas) {                                  // el título 'owner' solo se muestra si el servidor lo concedió
+    const conc = new Map();
+    for (const c of await db.all(Q.concedidosTodos)) { const k = String(c.usuario_id); conc.set(k, [...(conc.get(k) || []), c.titulo]); }
+    for (const f of filas) {                                  // los títulos exclusivos solo se muestran si el servidor los concedió
       const t = tit.get(String(f.nombre).toLowerCase());
-      const ok = t && t.titulo && TITULOS_VALIDOS.has(t.titulo) && (t.titulo !== 'owner' || Number(t.owner) === 1);
-      f.titulo = ok ? t.titulo : (t && Number(t.owner) === 1 ? 'owner' : null);
+      if (!t) { f.titulo = null; continue; }
+      const p = { owner: Number(t.owner) === 1, concedidos: [...(conc.get(String(t.uid)) || []), ...(Number(t.uid) <= FUNDADORES ? ['fundador'] : [])] };
+      f.titulo = t.titulo && tituloValido(p, t.titulo) ? t.titulo : (p.owner ? 'owner' : null);
     }
     let yo = null;
     try {
-      const u = await usuarioDe(req), v = (await db.get(tipo === 'oleada' ? Q.mejorOleada : Q.mejorPuntos, [u.id])).v;
-      if (v != null) yo = { nombre: u.nombre, valor: v, puesto: (await db.get(tipo === 'oleada' ? Q.posOleada : Q.posPuntos, [v])).n + 1 };
+      const u = await usuarioDe(req);
+      const v = tipo === 'temporada' ? (await db.get(Q.mejorTemp, [u.id, T.ini, T.fin])).v : (await db.get(tipo === 'oleada' ? Q.mejorOleada : Q.mejorPuntos, [u.id])).v;
+      if (v != null) yo = { nombre: u.nombre, valor: v, puesto: (await db.get(tipo === 'oleada' ? Q.posOleada : tipo === 'temporada' ? Q.posTemp : Q.posPuntos, tipo === 'temporada' ? [T.ini, T.fin, v] : [v])).n + 1 };
     } catch { /* sin sesión: solo la lista */ }
-    return responder(res, 200, { tipo, jugadores: (await db.get(Q.jugadores)).n, yo, filas }, { 'Cache-Control': 'public, max-age=10' });
+    return responder(res, 200, { tipo, jugadores: (await db.get(Q.jugadores)).n, yo, filas, temporada: { n: T.n, fin: T.fin, premios: PREMIOS_TEMPORADA } }, { 'Cache-Control': 'public, max-age=10' });
+  }
+
+  if (req.method === 'GET' && ruta === 'jugador') {                 // perfil público: solo datos que el jugador ya enseña en el juego
+    if (!limite('jug:' + ip, 60, 60 * 1000)) throw new Err(429, 'Demasiadas consultas.');
+    const nombre = String(url.searchParams.get('nombre') || '').slice(0, 30), j = await db.get(Q.jugadorPublico, [nombre]);
+    if (!j) throw new Err(404, 'No existe ese jugador.');
+    let p = {}; try { p = JSON.parse(j.perfil || '{}') || {}; } catch { p = {}; }
+    const perm = await titulosPermitidos(j.id), r = await db.get(Q.resumenJugador, [j.id]), col = {};
+    for (const k of ['casco', 'detalle', 'cabina', 'fuego', 'laser', 'escudo']) { const c = colorHex(p.colores?.[k]); if (c) col[k] = c; }
+    const titulo = perm.elegido && tituloValido(perm, perm.elegido) ? perm.elegido : (perm.owner ? 'owner' : null);
+    return responder(res, 200, { nombre: j.nombre, desde: Number(j.creado), titulo, owner: perm.owner,
+      mejorPuntos: nat(r.puntos), mejorOleada: nat(r.oleada), partidas: nat(r.partidas),
+      perfil: { nave: idCorto(p.nave), aspecto: idCorto(p.aspecto), patron: idCorto(p.equipo?.patron), colores: col, bajas: nat(p.bajas), jefes: nat(p.jefes), mejorCombo: nat(p.mejorCombo, 1e6), logros: Array.isArray(p.logros) ? Math.min(50, p.logros.length) : 0 } },
+      { 'Cache-Control': 'public, max-age=10' });
   }
 
   if (req.method === 'GET' && ruta === 'yo') {
-    const u = await usuarioDe(req), t = await db.get(Q.miTitulo, [u.id]);
-    return responder(res, 200, { titulo: t?.titulo || null, owner: Number(t?.owner) === 1 });
+    const u = await usuarioDe(req);
+    await cerrarTemporadas();
+    const p = await titulosPermitidos(u.id);
+    return responder(res, 200, { titulo: p.elegido, owner: p.owner, concedidos: p.concedidos });
   }
 
   if (req.method === 'PUT' && ruta === 'titulo') {
@@ -205,9 +272,37 @@ async function api(req, res, ruta, url) {
     if (!limite('tit:' + u.id, 30, 60 * 1000)) throw new Err(429, 'Demasiados cambios de título.');
     const id = b.titulo ? String(b.titulo) : null;
     if (id !== null && !TITULOS_VALIDOS.has(id)) throw new Err(400, 'Título no válido.');
-    if (id === 'owner' && Number((await db.get(Q.miTitulo, [u.id]))?.owner) !== 1) throw new Err(403, 'Ese título es exclusivo del Owner.');
+    if (id !== null && !tituloValido(await titulosPermitidos(u.id), id)) throw new Err(403, 'Ese título es exclusivo: no lo tienes.');
     await db.run(Q.ponerTitulo, [u.id, id]);
     return responder(res, 200, { ok: true, titulo: id });
+  }
+
+  if (req.method === 'POST' && ruta === 'premios/cobrar') {          // cobra los premios de temporada pendientes (se marcan cobrados a la vez)
+    const u = await usuarioDe(req);
+    await cerrarTemporadas();
+    const filas = await db.all(Q.cobrarPremios, [u.id]);
+    return responder(res, 200, { premios: filas.map(f => ({ temporada: Number(f.temporada), puesto: Number(f.puesto), gemas: Number(f.gemas) })), gemas: filas.reduce((a, f) => a + Number(f.gemas), 0) });
+  }
+
+  if (ruta === 'reto') {                                               // desafío diario: mismo día para todos (día UTC del servidor)
+    const hoy = diaDe();
+    if (req.method === 'GET') {
+      const filas = await db.all(Q.topReto, [hoy]);
+      let yo = null;
+      try { const u = await usuarioDe(req), m = await db.get(Q.miReto, [u.id, hoy]); if (m) yo = { puntos: m.puntos, oleada: m.oleada, puesto: (await db.get(Q.posReto, [hoy, m.puntos])).n + 1 }; } catch { /* sin sesión */ }
+      return responder(res, 200, { dia: hoy, jugadores: (await db.get(Q.jugadoresReto, [hoy])).n, yo, filas }, { 'Cache-Control': 'public, max-age=5' });
+    }
+    if (req.method === 'POST') {
+      const u = await usuarioDe(req), b = await leerCuerpo(req, 1024), ent = (v, a, z) => Number.isInteger(v) && v >= a && v <= z;
+      if (b.dia !== hoy) throw new Err(409, 'El desafío de ese día ya ha terminado.');
+      if (!ent(b.puntos, 0, 3_000_000) || !ent(b.oleada, 1, 300)) throw new Err(400, 'Resultado no válido.');
+      if (b.puntos > b.oleada * 60000 * 3 + 5000) throw new Err(422, 'Puntuación no plausible.');
+      if (!limite('reto:' + u.id, 10, 10 * 60 * 1000)) throw new Err(429, 'Demasiado pronto.');
+      const m = await db.get(Q.miReto, [u.id, hoy]);
+      if (!m || b.puntos > m.puntos) await db.run(Q.ponerReto, [u.id, hoy, b.puntos, b.oleada]);
+      const v = Math.max(b.puntos, m?.puntos || 0);
+      return responder(res, 201, { ok: true, puesto: (await db.get(Q.posReto, [hoy, v])).n + 1 });
+    }
   }
 
   if (ruta === 'guardado') {

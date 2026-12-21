@@ -73,3 +73,10 @@ CREATE TABLE IF NOT EXISTS retos (               -- mejor resultado de cada juga
   oleada     INTEGER NOT NULL,
   PRIMARY KEY (usuario_id, dia)
 );
+
+CREATE TABLE IF NOT EXISTS supervivencia (       -- mejor tiempo aguantado en el modo Supervivencia
+  usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+  segundos   INTEGER NOT NULL,
+  oleada     INTEGER NOT NULL,
+  puntos     INTEGER NOT NULL
+);

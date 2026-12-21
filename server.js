@@ -50,7 +50,7 @@ async function abrirDB() {
   }
 }
 // Identificadores de títulos que puede elegir un jugador (los nombres y requisitos viven en el juego). 'owner' es exclusivo: solo con permiso del admin.
-const TITULOS_VALIDOS = new Set(['recluta', 'primerVuelo', 'cazador', 'exterminador', 'azote', 'matajefes', 'rompedioses', 'imparable', 'maestroCombo', 'veterano', 'leyenda', 'mito', 'santa', 'heroeNavidad', 'coleccionista', 'owner', 'campeon', 'fundador']);
+const TITULOS_VALIDOS = new Set(['recluta', 'primerVuelo', 'cazador', 'exterminador', 'azote', 'matajefes', 'rompedioses', 'imparable', 'maestroCombo', 'veterano', 'leyenda', 'mito', 'santa', 'heroeNavidad', 'coleccionista', 'owner', 'campeon', 'fundador', 'pase', 'verdugo0', 'verdugo1', 'verdugo2', 'verdugo3', 'verdugo4', 'verdugo5']);
 const FUNDADORES = 50;                                        // los 50 primeros jugadores registrados reciben el título Fundador
 const PREMIOS_TEMPORADA = [300, 200, 100];                    // gemas para el top 3 de cada temporada
 const SEMANA = 7 * 864e5, EPOCA = Date.UTC(2026, 0, 5);      // las temporadas duran una semana y empiezan el lunes a las 00:00 UTC
@@ -89,6 +89,10 @@ const Q = {
   topTemp: 'SELECT usuario_id, MAX(puntos) AS m FROM partidas WHERE fecha >= ? AND fecha < ? GROUP BY usuario_id ORDER BY m DESC, MIN(fecha) ASC LIMIT 3',
   darPremio: 'INSERT INTO premios (usuario_id, temporada, puesto, gemas, cobrado) VALUES (?, ?, ?, ?, 0) ON CONFLICT DO NOTHING',
   cobrarPremios: 'UPDATE premios SET cobrado = 1 WHERE usuario_id = ? AND cobrado = 0 RETURNING temporada, puesto, gemas',
+  ponerSuperv: `INSERT INTO supervivencia (usuario_id, segundos, oleada, puntos) VALUES (?, ?, ?, ?) ON CONFLICT (usuario_id) DO UPDATE SET segundos = excluded.segundos, oleada = excluded.oleada, puntos = excluded.puntos`,
+  miSuperv: 'SELECT segundos, oleada, puntos FROM supervivencia WHERE usuario_id = ?',
+  topSuperv: 'SELECT u.nombre, s.segundos, s.oleada, s.puntos FROM supervivencia s JOIN usuarios u ON u.id = s.usuario_id ORDER BY s.segundos DESC, s.puntos DESC LIMIT 20',
+  posSuperv: 'SELECT COUNT(*) AS n FROM supervivencia WHERE segundos > ?',
   ponerReto: `INSERT INTO retos (usuario_id, dia, puntos, oleada) VALUES (?, ?, ?, ?) ON CONFLICT (usuario_id, dia) DO UPDATE SET puntos = excluded.puntos, oleada = excluded.oleada`,
   miReto: 'SELECT puntos, oleada FROM retos WHERE usuario_id = ? AND dia = ?',
   topReto: 'SELECT u.nombre, r.puntos, r.oleada FROM retos r JOIN usuarios u ON u.id = r.usuario_id WHERE r.dia = ? ORDER BY r.puntos DESC, r.oleada DESC LIMIT 20',
@@ -282,6 +286,24 @@ async function api(req, res, ruta, url) {
     await cerrarTemporadas();
     const filas = await db.all(Q.cobrarPremios, [u.id]);
     return responder(res, 200, { premios: filas.map(f => ({ temporada: Number(f.temporada), puesto: Number(f.puesto), gemas: Number(f.gemas) })), gemas: filas.reduce((a, f) => a + Number(f.gemas), 0) });
+  }
+
+  if (ruta === 'superv') {                                             // modo Supervivencia: gana quien aguanta más tiempo
+    if (req.method === 'GET') {
+      const filas = await db.all(Q.topSuperv);
+      let yo = null;
+      try { const u = await usuarioDe(req), m = await db.get(Q.miSuperv, [u.id]); if (m) yo = { segundos: m.segundos, oleada: m.oleada, puntos: m.puntos, puesto: (await db.get(Q.posSuperv, [m.segundos])).n + 1 }; } catch { /* sin sesión */ }
+      return responder(res, 200, { yo, filas }, { 'Cache-Control': (req.headers.authorization ? 'private' : 'public') + ', max-age=10', Vary: 'Authorization' });
+    }
+    if (req.method === 'POST') {
+      const u = await usuarioDe(req), b = await leerCuerpo(req, 1024), ent = (v, a, z) => Number.isInteger(v) && v >= a && v <= z;
+      if (!ent(b.segundos, 10, 21600) || !ent(b.oleada, 1, 500) || !ent(b.puntos, 0, 3_000_000)) throw new Err(400, 'Resultado no válido.');
+      if (b.oleada > 4 + b.segundos / 18 + b.segundos / 75 || b.puntos > b.segundos * 2500 + 5000) throw new Err(422, 'Resultado no plausible.');
+      if (!limite('sup:' + u.id, 10, 10 * 60 * 1000)) throw new Err(429, 'Demasiado pronto.');
+      const m = await db.get(Q.miSuperv, [u.id]);
+      if (!m || b.segundos > m.segundos) await db.run(Q.ponerSuperv, [u.id, b.segundos, b.oleada, b.puntos]);
+      return responder(res, 201, { ok: true, puesto: (await db.get(Q.posSuperv, [Math.max(b.segundos, m?.segundos || 0)])).n + 1 });
+    }
   }
 
   if (ruta === 'reto') {                                               // desafío diario: mismo día para todos (día UTC del servidor)

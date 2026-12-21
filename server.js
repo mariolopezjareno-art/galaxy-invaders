@@ -243,7 +243,7 @@ async function api(req, res, ruta, url) {
       const v = tipo === 'temporada' ? (await db.get(Q.mejorTemp, [u.id, T.ini, T.fin])).v : (await db.get(tipo === 'oleada' ? Q.mejorOleada : Q.mejorPuntos, [u.id])).v;
       if (v != null) yo = { nombre: u.nombre, valor: v, puesto: (await db.get(tipo === 'oleada' ? Q.posOleada : tipo === 'temporada' ? Q.posTemp : Q.posPuntos, tipo === 'temporada' ? [T.ini, T.fin, v] : [v])).n + 1 };
     } catch { /* sin sesión: solo la lista */ }
-    return responder(res, 200, { tipo, jugadores: (await db.get(Q.jugadores)).n, yo, filas, temporada: { n: T.n, fin: T.fin, premios: PREMIOS_TEMPORADA } }, { 'Cache-Control': 'public, max-age=10' });
+    return responder(res, 200, { tipo, jugadores: (await db.get(Q.jugadores)).n, yo, filas, temporada: { n: T.n, fin: T.fin, premios: PREMIOS_TEMPORADA } }, { 'Cache-Control': (req.headers.authorization ? 'private' : 'public') + ', max-age=10', Vary: 'Authorization' });
   }
 
   if (req.method === 'GET' && ruta === 'jugador') {                 // perfil público: solo datos que el jugador ya enseña en el juego
@@ -290,7 +290,7 @@ async function api(req, res, ruta, url) {
       const filas = await db.all(Q.topReto, [hoy]);
       let yo = null;
       try { const u = await usuarioDe(req), m = await db.get(Q.miReto, [u.id, hoy]); if (m) yo = { puntos: m.puntos, oleada: m.oleada, puesto: (await db.get(Q.posReto, [hoy, m.puntos])).n + 1 }; } catch { /* sin sesión */ }
-      return responder(res, 200, { dia: hoy, jugadores: (await db.get(Q.jugadoresReto, [hoy])).n, yo, filas }, { 'Cache-Control': 'public, max-age=5' });
+      return responder(res, 200, { dia: hoy, jugadores: (await db.get(Q.jugadoresReto, [hoy])).n, yo, filas }, { 'Cache-Control': (req.headers.authorization ? 'private' : 'public') + ', max-age=5', Vary: 'Authorization' });
     }
     if (req.method === 'POST') {
       const u = await usuarioDe(req), b = await leerCuerpo(req, 1024), ent = (v, a, z) => Number.isInteger(v) && v >= a && v <= z;

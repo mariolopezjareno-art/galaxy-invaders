@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Galaxy Invaders Ultimate</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icono-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icono-192.png">
+<meta name="theme-color" content="#02030a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 :root{--azul:#36cfff;--morado:#b45cff;--verde:#55ff9a;--amarillo:#ffe45c;--rojo:#ff405c;--gris:#9eb4dd}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -210,6 +216,9 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
 #pjDatos{list-style:none;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;text-align:left}
 #pjDatos li{background:#0c1531aa;border:1px solid #ffffff10;border-radius:10px;padding:8px 10px;font-size:13px}
 #pjDatos b{display:block;font-size:18px;color:var(--azul)}
+#insignias,#pjInsignias{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 12px}
+.ins{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-size:26px;background:#0c1531aa;border:2px solid #ffb02e;cursor:help;box-shadow:0 0 10px #ffb02e44}
+.ins.no{filter:grayscale(1);opacity:.3;border-color:#31456f;box-shadow:none}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:60;background:#0c1531f2;border:2px solid var(--amarillo);border-radius:12px;padding:10px 16px;font-weight:800;max-width:90vw;text-align:center;transition:opacity .3s,transform .3s}
 #toast.ver{opacity:1;transform:translate(-50%,0)}
 #rkLista .val{font-weight:900;font-size:18px;color:var(--azul);font-variant-numeric:tabular-nums}
@@ -329,6 +338,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
     <h2 id="pjNombre"></h2>
     <canvas id="pjNave" width="300" height="300"></canvas>
     <p id="pjTitulo"></p>
+    <div id="pjInsignias"></div>
     <ul id="pjDatos"></ul>
     <p class="ayuda" id="pjNota"></p>
     <button class="principal" data-accion="ranking">VOLVER AL RANKING</button>
@@ -358,10 +368,13 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
       <h4>JUEGO</h4>
       <div class="fila">
         <button data-accion="sonido" class="bSonido"></button>
+        <button data-accion="musicaTog" class="bMusica"></button>
         <button data-accion="auto" class="bAuto"></button>
         <button data-accion="efectos" class="bEfectos"></button>
         <button data-accion="navidad" class="bNavidad"></button>
+        <button data-accion="instalar" id="bInstalar" hidden>📲 Instalar la app</button>
       </div>
+      <p class="ayuda" id="notaIos" hidden>En iPhone o iPad: pulsa Compartir y «Añadir a pantalla de inicio» para instalarla.</p>
       <h4>CONTROLES</h4>
       <p><b>WASD / flechas</b> mover · <b>Espacio</b> disparar · <b>E</b> bomba · <b>Q</b> escudo · <b>R</b> sobrecarga · <b>B</b> tienda · <b>Esc / P</b> pausa · <b>M</b> sonido · <b>F</b> autodisparo.<br>En móvil: arrastra el dedo para mover; el disparo es automático.</p>
     </div>
@@ -399,6 +412,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
     <h3>MEJORES PARTIDAS</h3>
     <ol id="records"></ol>
     <button class="principal" data-accion="nueva">OTRA PARTIDA</button>
+    <button data-accion="retar" id="bRetar" hidden>⚔ Retar a un amigo</button>
     <div class="fila"><button data-accion="hangar">Hangar</button><button data-accion="menu">Menú</button></div>
   </div></section>
 
@@ -433,7 +447,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
     </div>
     <div class="panel" id="p_permanentes"><div class="rejilla" id="permanentes"></div></div>
     <div class="panel" id="p_logros"><div class="rejilla" id="logros"></div></div>
-    <div class="panel" id="p_titulos"><p id="notaTitulos">Elige un título: se ve en tu perfil y en el ranking.</p><div class="rejilla" id="titulos"></div></div>
+    <div class="panel" id="p_titulos"><p id="notaTitulos">Elige un título: se ve en tu perfil y en el ranking.</p><div class="rejilla" id="titulos"></div><h4>INSIGNIAS</h4><div id="insignias"></div></div>
     <button class="principal" data-accion="menu">VOLVER</button>
   </div></section>
 
@@ -596,7 +610,7 @@ function escribir(k, valor) {
 }
 let records = leer("gi_records", []);
 if (!Array.isArray(records)) records = [];
-const ajustesBase = () => ({ sonido: true, auto: false, efectos: true, navidad: [10, 11, 0].includes(new Date().getMonth()), dif: "normal" });
+const ajustesBase = () => ({ sonido: true, musica: true, auto: false, efectos: true, navidad: [10, 11, 0].includes(new Date().getMonth()), dif: "normal" });
 const ajustes = Object.assign(ajustesBase(), leer("gi_ajustes", {}));
 
 const DIFICULTADES = {
@@ -712,6 +726,33 @@ async function cargarYo() {                       // el servidor es quien dice s
   if (estado === "menu") pintarBotonesMenu();
   if (estado === "hangar") pintarHangar();
 }
+const INSIGNIAS = [
+  { i: "🎯", n: "Primer vuelo", d: "Termina una partida.", ok: s => s.partidas >= 1 },
+  { i: "💀", n: "Cazador", d: "Destruye 100 enemigos.", ok: s => s.bajas >= 100 },
+  { i: "☠️", n: "Exterminador", d: "Destruye 1000 enemigos.", ok: s => s.bajas >= 1000 },
+  { i: "👹", n: "Matajefes", d: "Derrota a 3 jefes.", ok: s => s.jefes >= 3 },
+  { i: "🐉", n: "Rompedioses", d: "Derrota a 15 jefes.", ok: s => s.jefes >= 15 },
+  { i: "🔥", n: "Combo 30", d: "Consigue un combo de 30.", ok: s => s.combo >= 30 },
+  { i: "⚡", n: "Combo 60", d: "Consigue un combo de 60.", ok: s => s.combo >= 60 },
+  { i: "🚀", n: "Oleada 10", d: "Llega a la oleada 10.", ok: s => s.oleada >= 10 },
+  { i: "🌌", n: "Oleada 25", d: "Llega a la oleada 25.", ok: s => s.oleada >= 25 },
+  { i: "💯", n: "10 000 puntos", d: "Una partida de 10 000 puntos.", ok: s => s.puntos >= 1e4 },
+  { i: "💎", n: "50 000 puntos", d: "Una partida de 50 000 puntos.", ok: s => s.puntos >= 5e4 },
+  { i: "📜", n: "Coleccionista de logros", d: "Consigue 5 logros.", ok: s => s.logros >= 5 },
+  { i: "🏅", n: "Campeón de temporada", d: "Queda 1.º en una temporada.", ok: s => s.especiales.includes("campeon") },
+  { i: "⭐", n: "Fundador", d: "Uno de los 50 primeros jugadores.", ok: s => s.especiales.includes("fundador") },
+  { i: "👑", n: "Owner", d: "Dueño del juego.", ok: s => s.especiales.includes("owner") }
+];
+function pintarInsignias(cont, st) {
+  cont.replaceChildren(...INSIGNIAS.map(x => {
+    const e = document.createElement("div"), ok = x.ok(st);
+    e.className = "ins" + (ok ? "" : " no"); e.textContent = x.i; e.title = `${x.n}: ${x.d}`;
+    e.onclick = () => toast(`${x.i} ${x.n} · ${x.d}${ok ? "" : " (bloqueada)"}`);
+    return e;
+  }));
+}
+const estadisticasPropias = () => ({ partidas: perfil.partidas, bajas: perfil.bajas, jefes: perfil.jefes, combo: perfil.mejorCombo, oleada: perfil.mejorOleada,
+  puntos: Math.max(0, ...records.map(r => Number(r.puntos) || 0)), logros: perfil.logros.length, especiales: [...concedidos, ...(esOwner ? ["owner"] : [])] });
 const PERMANENTES = [
   { id: "casco", nombre: "Blindaje", desc: "+1 vida inicial.", base: 60, max: 3 },
   { id: "arsenal", nombre: "Arsenal", desc: "+1 bomba inicial.", base: 40, max: 3 },
@@ -919,10 +960,10 @@ function tono(f1, f2, dur, tipo = "square", vol = .05) {
   o.connect(g).connect(audio.destination);
   o.start(t); o.stop(t + dur);
 }
-function ruido(dur, vol) {
+function ruido(dur, vol, filtro = "lowpass", fc = 900) {
   if (!audio || !ajustes.sonido) return;
   const s = audio.createBufferSource(), g = audio.createGain(), f = audio.createBiquadFilter();
-  s.buffer = ruidoBuf; f.type = "lowpass"; f.frequency.value = 900;
+  s.buffer = ruidoBuf; f.type = filtro; f.frequency.value = fc;
   g.gain.setValueAtTime(vol, audio.currentTime);
   g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + dur);
   s.connect(f).connect(g).connect(audio.destination);
@@ -940,20 +981,24 @@ const SFX = {
 };
 const VILLANCICO = "E E E - E E E - E G C D E - - - F F F F F E E E E D D E D - G -".split(" ")
   .map(n => ({ C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99 })[n] || 0);
-let nota = 0, proximaNota = 0;
+const ACORDES = [[220, 261.63, 329.63], [174.61, 220, 261.63], [261.63, 329.63, 392], [196, 246.94, 293.66]];   // La menor, Fa, Do, Sol
+const RAICES = [55, 43.65, 65.41, 49];
+let nota = 0, proximaNota = 0, paso = 0;
 function musica(ahora) {
-  if (!audio || !ajustes.sonido || ahora < proximaNota) return;
-  proximaNota = ahora + (jefe ? 150 : 230);
-  if (ajustes.navidad && !jefe) {
-    const f = VILLANCICO[nota % VILLANCICO.length];
-    if (f) { tono(f, f, .2, "triangle", .035); tono(f * 2, f * 2, .12, "sine", .012); }
-    if (nota % 4 === 0) tono(130.8, 130.8, .2, "triangle", .04);
-    nota++; return;
-  }
-  const bajo = [55, 55, 65.4, 55, 73.4, 55, 49, 49][nota % 8];
-  tono(bajo * 2, bajo * 2, .18, "triangle", .045);
-  if (nota % 4 === 2) tono(bajo * 8, bajo * 8, .09, "sine", .015);
-  nota++;
+  if (!audio || !ajustes.sonido || ajustes.musica === false || ahora < proximaNota) return;
+  const ola = J ? J.oleada : 1, enJefe = !!jefe, navi = ajustes.navidad && !enJefe;
+  const bpm = (enJefe ? 146 : 102) + Math.min(28, ola * 1.4);
+  proximaNota = ahora + 60000 / bpm / 4;
+  const p = paso & 15, comp = navi ? [2, 1, 2, 3][(paso >> 4) & 3] : (paso >> 4) & 3, ac = ACORDES[comp], raiz = RAICES[comp];
+  if (p % 4 === 0) tono(150, 42, .13, "sine", .09);                                         // bombo
+  if (p === 4 || p === 12) ruido(.1, .045, "bandpass", 1800);                                // caja
+  if (p % 2 === 1 || (enJefe && p % 2 === 0)) ruido(.03, .016, "highpass", 6500);            // hi-hat
+  if ([0, 3, 6, 8, 11, 14].includes(p)) tono(raiz * (enJefe && p === 14 ? 1.06 : 1), raiz, .16, enJefe ? "sawtooth" : "triangle", enJefe ? .045 : .05);   // bajo
+  if (p % 2 === 0) { const n = ac[(p >> 1) % 3] * (p % 8 >= 4 ? 2 : 1); tono(n, n, .1, "triangle", .02); }                                          // arpegio
+  if (navi) { if (p % 4 === 0) { const f = VILLANCICO[nota % VILLANCICO.length]; if (f) { tono(f, f, .22, "triangle", .035); tono(f * 2, f * 2, .12, "sine", .012); } nota++; } }
+  else if (enJefe) { if (p % 4 === 2) { const f = ac[2] * 2 * (p === 14 ? 1.12 : 1); tono(f, f * .99, .12, "square", .02); } }
+  else if (ola >= 4 && p % 8 === 6) { const f = ac[(paso >> 3) % 3] * 4; tono(f, f, .14, "sine", .018); }                                          // melodía suave
+  paso++;
 }
 
 /* ---------- Gráficos pre-renderizados (brillo sin perder rendimiento) ---------- */
@@ -1879,6 +1924,7 @@ function cambiar(nuevo) {
   $("botones").style.display = nuevo === "jugando" ? "flex" : "none";
   if (document.activeElement) document.activeElement.blur();
   if (nuevo === "menu") {
+    if (retoAmigo && !retoAvisado) { retoAvisado = true; setTimeout(() => toast(`⚔ ${retoAmigo.n} te reta: ${retoAmigo.p.toLocaleString("es-ES")} puntos (oleada ${retoAmigo.o}). ¡Supéralo!`), 600); }
     J = null; limpiarEscena();
     const p = leerPartida();
     $("bContinuar").hidden = !p;
@@ -2028,7 +2074,10 @@ function terminar() {
     ganados = premiar(J);
     enviarPuntuacion(J.puntos, J.oleada, J.nivel, J.dif);
   }
-  $("resumen").textContent = `${J.reto ? "📅 Desafío «" + modReto().nombre + "» · " : ""}${nuevo ? "🏆 ¡NUEVO RÉCORD! · " : ""}${J.puntos} puntos · Nivel ${J.nivel} · Oleada ${J.oleada} · Mejor combo ${J.mejorCombo} · ${J.trampas ? "Partida con trucos: no cuenta" : "+" + ganados + " 💎" + (J.coposRun ? ` · +${J.coposRun} ❄` : "")}`;
+  if (!J.trampas) ultimaPartida = { puntos: J.puntos, oleada: J.oleada };
+  $("bRetar").hidden = J.trampas || !online;
+  const vsAmigo = retoAmigo && !J.trampas && !J.reto ? (J.puntos > retoAmigo.p ? ` · ⚔ ¡Has superado el reto de ${retoAmigo.n}!` : ` · ⚔ Reto de ${retoAmigo.n}: ${retoAmigo.p.toLocaleString("es-ES")}`) : "";
+  $("resumen").textContent = `${J.reto ? "📅 Desafío «" + modReto().nombre + "» · " : ""}${nuevo ? "🏆 ¡NUEVO RÉCORD! · " : ""}${J.puntos} puntos · Nivel ${J.nivel} · Oleada ${J.oleada} · Mejor combo ${J.mejorCombo} · ${J.trampas ? "Partida con trucos: no cuenta" : "+" + ganados + " 💎" + (J.coposRun ? ` · +${J.coposRun} ❄` : "")}${vsAmigo}`;
   $("records").replaceChildren(...records.map(r => {
     const li = document.createElement("li");
     li.textContent = `${String(r.piloto || "Piloto").slice(0, 14)}: ${Number(r.puntos) || 0} puntos (oleada ${Number(r.oleada) || 1})`;
@@ -2779,6 +2828,7 @@ function pintarHangar() {
   }));
 }
 function pintarTitulos() {
+  pintarInsignias($("insignias"), estadisticasPropias());
   const act = tituloActual()?.id;
   $("titulos").replaceChildren(...TITULOS.map(t => {
     const libre = t.ok(), puesto = act === t.id;
@@ -3106,7 +3156,7 @@ const fechaCorta = t => new Date(t).toLocaleDateString("es-ES", { day: "numeric"
 async function verJugador(nombre) {
   cambiar("jugador");
   $("pjNombre").textContent = nombre; $("pjTitulo").textContent = ""; $("pjDatos").replaceChildren(); $("pjNota").textContent = "Cargando…";
-  $("pjNave").getContext("2d").clearRect(0, 0, 300, 300);
+  $("pjNave").getContext("2d").clearRect(0, 0, 300, 300); $("pjInsignias").replaceChildren();
   const r = await api("jugador?nombre=" + encodeURIComponent(nombre));
   if (estado !== "jugador") return;
   if (r.status !== 200) { $("pjNota").textContent = r.datos.error || "No se pudo cargar el perfil."; return; }
@@ -3121,6 +3171,7 @@ async function verJugador(nombre) {
     const spr = skin ? crearAspecto(skin, 0) : crearNave(nave, p.patron === "arcoiris" ? { ...col, casco: "#e05cff" } : col, p.patron === "arcoiris" ? "liso" : (p.patron || "liso"));
     $("pjNave").getContext("2d").drawImage(spr.c, 0, 0, 300, 300);
   } catch {}
+  pintarInsignias($("pjInsignias"), { partidas: d.partidas, bajas: p.bajas, jefes: p.jefes, combo: p.mejorCombo, oleada: d.mejorOleada, puntos: d.mejorPuntos, logros: p.logros, especiales: [...(d.especiales || []), ...(d.owner ? ["owner"] : [])] });
   const dato = (k, v) => { const li = document.createElement("li"), b = document.createElement("b"); b.textContent = Number(v).toLocaleString("es-ES"); li.append(b, k); return li; };
   const li = (k, v) => { const e = document.createElement("li"), b = document.createElement("b"); b.textContent = v; e.append(b, k); return e; };
   $("pjDatos").replaceChildren(dato("Mejor puntuación", d.mejorPuntos), dato("Mejor oleada", d.mejorOleada), dato("Partidas en el ranking", d.partidas), dato("Enemigos destruidos", p.bajas),
@@ -3329,6 +3380,7 @@ for (const t of document.querySelectorAll("#menu h1, #pausa h2")) t.addEventList
 let arrastre = null;
 function pintarAjustes() {
   document.querySelectorAll(".bSonido").forEach(b => b.textContent = `🔊 Sonido: ${ajustes.sonido ? "sí" : "no"}`);
+  document.querySelectorAll(".bMusica").forEach(b => b.textContent = `🎵 Música: ${ajustes.musica !== false ? "sí" : "no"}`);
   document.querySelectorAll(".bAuto").forEach(b => b.textContent = `🎯 Autodisparo: ${ajustes.auto ? "sí" : "no"}`);
   document.querySelectorAll(".bEfectos").forEach(b => b.textContent = `✨ Temblor y destellos: ${ajustes.efectos ? "sí" : "no"}`);
   document.querySelectorAll(".bNavidad").forEach(b => b.textContent = `🎄 Navidad: ${ajustes.navidad ? "sí" : "no"}`);
@@ -3336,6 +3388,30 @@ function pintarAjustes() {
   document.querySelectorAll("[data-dif]").forEach(b => b.classList.toggle("activo", b.dataset.dif === ajustes.dif));
 }
 function alternar(clave) { ajustes[clave] = !ajustes[clave]; escribir("gi_ajustes", ajustes); pintarAjustes(); }
+
+let promptInstalar = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); promptInstalar = e; $("bInstalar").hidden = false; });
+addEventListener("appinstalled", () => { promptInstalar = null; $("bInstalar").hidden = true; toast("📲 App instalada"); });
+$("notaIos").hidden = !(/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone);
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+/* ---------- Retar a un amigo ---------- */
+const retoAmigo = (() => {
+  try {
+    const q = new URLSearchParams(location.search), p = Number(q.get("p")), o = Number(q.get("o"));
+    const n = (q.get("r") || "").replace(/[^\p{L}\p{N} _.-]/gu, "").slice(0, 14);
+    return n && Number.isInteger(p) && p > 0 && p <= 3e6 && Number.isInteger(o) && o >= 1 && o <= 300 ? { n, p, o } : null;
+  } catch { return null; }
+})();
+if (retoAmigo) try { history.replaceState(null, "", location.pathname); } catch {}
+let retoAvisado = false, ultimaPartida = null;
+async function retar() {
+  if (!ultimaPartida) return;
+  const { puntos, oleada } = ultimaPartida, texto = `¡Supera mis ${puntos.toLocaleString("es-ES")} puntos (oleada ${oleada}) en Galaxy Invaders!`;
+  const url = /^https?:$/.test(location.protocol) ? `${location.origin}/?r=${encodeURIComponent(perfil.piloto || nombreCuenta())}&p=${puntos}&o=${oleada}` : "";
+  try { if (navigator.share) return await navigator.share({ title: "Galaxy Invaders", text: texto, url: url || undefined }); } catch (e) { if (e?.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(url ? `${texto} ${url}` : texto); toast("🔗 Enlace copiado: pégalo a tu amigo"); } catch { toast(url || texto); }
+}
 
 let confirmaNueva = 0;
 const ACCIONES = {
@@ -3359,6 +3435,9 @@ const ACCIONES = {
   bomba: () => estado === "jugando" && usarBomba(),
   escudo: () => estado === "jugando" && activarEscudo(),
   sonido: () => alternar("sonido"),
+  musicaTog: () => alternar("musica"),
+  instalar: async () => { if (!promptInstalar) return; promptInstalar.prompt(); await promptInstalar.userChoice.catch(() => {}); promptInstalar = null; $("bInstalar").hidden = true; },
+  retar,
   auto: () => alternar("auto"),
   efectos: () => alternar("efectos"),
   ulti: () => estado === "jugando" && usarUlti(),

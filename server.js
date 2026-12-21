@@ -254,7 +254,7 @@ async function api(req, res, ruta, url) {
     const perm = await titulosPermitidos(j.id), r = await db.get(Q.resumenJugador, [j.id]), col = {};
     for (const k of ['casco', 'detalle', 'cabina', 'fuego', 'laser', 'escudo']) { const c = colorHex(p.colores?.[k]); if (c) col[k] = c; }
     const titulo = perm.elegido && tituloValido(perm, perm.elegido) ? perm.elegido : (perm.owner ? 'owner' : null);
-    return responder(res, 200, { nombre: j.nombre, desde: Number(j.creado), titulo, owner: perm.owner,
+    return responder(res, 200, { nombre: j.nombre, desde: Number(j.creado), titulo, owner: perm.owner, especiales: perm.concedidos,
       mejorPuntos: nat(r.puntos), mejorOleada: nat(r.oleada), partidas: nat(r.partidas),
       perfil: { nave: idCorto(p.nave), aspecto: idCorto(p.aspecto), patron: idCorto(p.equipo?.patron), colores: col, bajas: nat(p.bajas), jefes: nat(p.jefes), mejorCombo: nat(p.mejorCombo, 1e6), logros: Array.isArray(p.logros) ? Math.min(50, p.logros.length) : 0 } },
       { 'Cache-Control': 'public, max-age=10' });
@@ -377,6 +377,13 @@ async function api(req, res, ruta, url) {
 }
 
 /* ---------- servidor ---------- */
+const ESTATICOS = {
+  '/manifest.webmanifest': ['application/manifest+json; charset=utf-8', 'no-cache', 'manifest.webmanifest'],
+  '/sw.js': ['text/javascript; charset=utf-8', 'no-cache', 'sw.js'],
+  '/icono-192.png': ['image/png', 'public, max-age=86400', 'icono-192.png'],
+  '/icono-512.png': ['image/png', 'public, max-age=86400', 'icono-512.png'],
+  '/admin': ['text/html; charset=utf-8', 'no-cache', 'admin.html']
+};
 const HTML = () => fs.readFileSync(path.join(PUBLIC, 'index.html'));
 const servidor = http.createServer(async (req, res) => {
   try {
@@ -386,6 +393,13 @@ const servidor = http.createServer(async (req, res) => {
     if (url.pathname === '/' || url.pathname === '/index.html') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...CABECERAS });
       return res.end(req.method === 'HEAD' ? undefined : HTML());
+    }
+    const est = ESTATICOS[url.pathname];                       // app instalable: manifiesto, service worker, iconos y panel
+    if (est) {
+      const f = path.join(PUBLIC, est[2]);
+      if (!fs.existsSync(f)) throw new Err(404, 'No encontrado');
+      res.writeHead(200, { 'Content-Type': est[0], 'Cache-Control': est[1], ...CABECERAS });
+      return res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(f));
     }
     throw new Err(404, 'No encontrado');
   } catch (e) {

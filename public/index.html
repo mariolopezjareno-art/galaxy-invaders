@@ -36,6 +36,14 @@ button.activo{border-color:var(--amarillo);color:var(--amarillo)}
 .carta em{display:block;color:var(--amarillo);font-style:normal;font-size:13px;margin-top:6px}
 .num{font-size:28px;color:var(--amarillo);font-weight:800}
 ol{list-style-position:inside;color:var(--gris);line-height:1.7}
+body.dalt{--verde:#3fa9ff;--rojo:#ffb000;--amarillo:#ffffff}
+body.letra1 .contenido{zoom:1.15}body.letra2 .contenido{zoom:1.3}
+body.botG #botones button{min-width:92px;padding:16px 10px;font-size:17px}
+body.botG #botones{gap:12px}
+#logrosLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;text-align:left}
+.logro{background:#0c1531cc;border:2px solid #31456f;border-radius:12px;padding:10px;opacity:.75}
+.logro.hecho{opacity:1;border-color:#ffb02e}.logro b{display:block}.logro small{color:var(--gris);display:block;margin:3px 0 6px}
+.logro progress{width:100%;height:7px;accent-color:var(--amarillo)}.logro em{font-style:normal;color:var(--amarillo);font-size:13px}
 #botones{position:absolute;right:10px;bottom:max(58px,8%);display:none;flex-direction:column;gap:9px}
 #botones button{min-width:66px;padding:9px;background:#101a35bb;font-size:13px;font-weight:700}
 input,textarea{font:inherit;color:#f4f7ff;background:#101a35;border:2px solid var(--azul);border-radius:10px;padding:8px 10px;user-select:text;-webkit-user-select:text;touch-action:manipulation}
@@ -309,6 +317,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
       <button data-accion="portal" style="--c:#7b6bff" id="bPortal"><span class="ico">🌌</span><span>Portal</span></button>
       <button data-accion="recompensas" style="--c:#ff4d8d" id="bLogin"><span class="ico">🎁</span><span>Diaria</span><i class="punto" id="nLogin"></i></button>
       <button data-accion="pase" style="--c:#ffd166"><span class="ico">🎟</span><span>Pase</span></button>
+      <button data-accion="logros" style="--c:#f783ac"><span class="ico">🏅</span><span>Logros</span></button>
       <button data-accion="ranking" style="--c:#ffb703" id="bRanking" hidden><span class="ico">🏆</span><span>Ranking</span></button>
       <button data-accion="clan" style="--c:#4dabf7" id="bClan" hidden><span class="ico">🛡</span><span>Clanes</span></button>
       <button data-accion="chat" style="--c:#63e6be" id="bChat" hidden><span class="ico">💬</span><span>Chat</span></button>
@@ -345,6 +354,21 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
     <p class="ayuda" id="rkNota"></p>
     <div class="fila"><button data-accion="clan">🛡 Clanes</button><button data-accion="chat">💬 Chat</button></div>
     <button class="principal" data-accion="atras">VOLVER</button>
+  </div></section>
+
+  <section class="pantalla" id="logrosPant"><div class="contenido">
+    <h2>🏅 LOGROS</h2>
+    <p id="logrosResumen"></p>
+    <div id="logrosLista"></div>
+    <button class="principal" data-accion="atras">VOLVER</button>
+  </div></section>
+
+  <section class="pantalla" id="tuto"><div class="contenido">
+    <h2 id="tutoTitulo"></h2>
+    <div id="tutoIcono" style="font-size:64px"></div>
+    <p id="tutoTexto" style="min-height:90px;font-size:17px"></p>
+    <div id="tutoPuntos" style="letter-spacing:6px;color:var(--amarillo)"></div>
+    <div class="fila"><button data-accion="tutoSaltar">Saltar</button><button class="principal" data-accion="tutoSig" id="bTutoSig">SIGUIENTE</button></div>
   </div></section>
 
   <section class="pantalla" id="clan"><div class="contenido">
@@ -464,6 +488,15 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
         <button data-accion="navidad" class="bNavidad"></button>
         <button data-accion="instalar" id="bInstalar" hidden>📲 Instalar la app</button>
         <button data-accion="avisos" id="bAvisos" hidden></button>
+      </div>
+      <h4>ACCESIBILIDAD Y MÓVIL</h4>
+      <div class="fila">
+        <button data-accion="dalt" class="bDalt"></button>
+        <button data-accion="letra" class="bLetra"></button>
+        <button data-accion="vibra" class="bVibra"></button>
+        <button data-accion="sens" class="bSens"></button>
+        <button data-accion="botG" class="bBotG"></button>
+        <button data-accion="tuto">❓ Ver tutorial</button>
       </div>
       <p class="ayuda" id="notaIos" hidden>En iPhone o iPad: pulsa Compartir y «Añadir a pantalla de inicio» para instalarla.</p>
       <h4>CONTROLES</h4>
@@ -708,7 +741,7 @@ function escribir(k, valor) {
 }
 let records = leer("gi_records", []);
 if (!Array.isArray(records)) records = [];
-const ajustesBase = () => ({ sonido: true, musica: true, auto: false, efectos: true, navidad: [10, 11, 0].includes(new Date().getMonth()), dif: "normal" });
+const ajustesBase = () => ({ sonido: true, musica: true, auto: false, efectos: true, navidad: [10, 11, 0].includes(new Date().getMonth()), dif: "normal", dalt: false, letra: 0, vibra: true, sens: 1, botG: false });
 const ajustes = Object.assign(ajustesBase(), leer("gi_ajustes", {}));
 
 const DIFICULTADES = {
@@ -760,6 +793,20 @@ const LOGROS = [
   { id: "veterano", nombre: "Veterano", desc: "Llega a la oleada 10. Desbloquea al Gato astronauta.", premio: 150, ok: () => perfil.mejorOleada >= 10 },
   { id: "leyenda", nombre: "Leyenda", desc: "Llega a la oleada 20.", premio: 500, ok: () => perfil.mejorOleada >= 20 },
   { id: "elfo", nombre: "Ayudante de Santa", desc: "Recoge 25 regalos. Desbloquea la Estrella de Belén.", premio: 120, ok: () => perfil.regalos >= 25 },
+  { id: "p10", nombre: "Piloto habitual", desc: "Juega 10 partidas.", premio: 30, prog: () => [perfil.partidas, 10], ok: () => perfil.partidas >= 10 },
+  { id: "p100", nombre: "Sin vida social", desc: "Juega 100 partidas.", premio: 250, prog: () => [perfil.partidas, 100], ok: () => perfil.partidas >= 100 },
+  { id: "bajas5k", nombre: "Azote galáctico", desc: "Destruye 5000 enemigos.", premio: 400, prog: () => [perfil.bajas, 5000], ok: () => perfil.bajas >= 5000 },
+  { id: "o30", nombre: "Inmortal", desc: "Llega a la oleada 30.", premio: 800, prog: () => [perfil.mejorOleada, 30], ok: () => perfil.mejorOleada >= 30 },
+  { id: "combo100", nombre: "Combo infinito", desc: "Consigue un combo de 100.", premio: 300, prog: () => [perfil.mejorCombo, 100], ok: () => perfil.mejorCombo >= 100 },
+  { id: "todosJefes", nombre: "Cazador de élite", desc: "Derrota por primera vez a los 6 jefes distintos.", premio: 500, prog: () => [perfil.jefesTipos.length, 6], ok: () => perfil.jefesTipos.length >= 6 },
+  { id: "sup3", nombre: "Superviviente", desc: "Aguanta 3 minutos en Supervivencia.", premio: 100, prog: () => [perfil.supervMejor, 180], ok: () => perfil.supervMejor >= 180 },
+  { id: "sup10", nombre: "Inquebrantable", desc: "Aguanta 10 minutos en Supervivencia.", premio: 400, prog: () => [perfil.supervMejor, 600], ok: () => perfil.supervMejor >= 600 },
+  { id: "pase1", nombre: "Pase completado", desc: "Completa los 30 niveles de un pase de temporada.", premio: 300, prog: () => [perfil.pasesCompletos, 1], ok: () => perfil.pasesCompletos >= 1 },
+  { id: "fiel7", nombre: "Fiel", desc: "Reclama la recompensa diaria 7 veces.", premio: 100, prog: () => [perfil.login.total, 7], ok: () => perfil.login.total >= 7 },
+  { id: "fiel30", nombre: "De la casa", desc: "Reclama la recompensa diaria 30 veces.", premio: 400, prog: () => [perfil.login.total, 30], ok: () => perfil.login.total >= 30 },
+  { id: "coop1", nombre: "Compañero", desc: "Termina una partida cooperativa.", premio: 50, prog: () => [perfil.coopPartidas, 1], ok: () => perfil.coopPartidas >= 1 },
+  { id: "coop10", nombre: "Dúo dinámico", desc: "Termina 10 partidas cooperativas.", premio: 300, prog: () => [perfil.coopPartidas, 10], ok: () => perfil.coopPartidas >= 10 },
+  { id: "colec10", nombre: "Coleccionista", desc: "Consigue 10 aspectos.", premio: 150, prog: () => [perfil.aspectos.length, 10], ok: () => perfil.aspectos.length >= 10 },
   { id: "heroe", nombre: "Héroe de la Navidad", desc: "Completa la Operación Navidad. Desbloquea la Corona y el Oro.", premio: 400, ok: () => perfil.campana.paso >= CAMPANA.length }
 ];
 const TITULOS = [
@@ -1017,7 +1064,7 @@ function limpiarPerfil(p) {
   r.pase = { mes: String(p.pase?.mes || "").replace(/[^0-9-]/g, "").slice(0, 7), xp: entero(p.pase?.xp, 0, 1e7, 0), cobrados: [...new Set((Array.isArray(p.pase?.cobrados) ? p.pase.cobrados : []).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 30))] };
   r.pasesCompletos = entero(p.pasesCompletos, 0, 999, 0);
   r.reyes = (Array.isArray(p.reyes) ? p.reyes : []).map(String).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(0, 3);
-  r.supervMejor = entero(p.supervMejor, 0, 21600, 0);
+  r.supervMejor = entero(p.supervMejor, 0, 21600, 0); r.coopPartidas = entero(p.coopPartidas, 0, 1e6, 0);
   const numeros = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, entero(v, 0, 1e12, 0)]));
   r.diarias = { dia: String(p.diarias?.dia || ""), prog: numeros(p.diarias?.prog), cobradas: (p.diarias?.cobradas || []).map(String).slice(0, 3) };
   r.campana = { paso: entero(p.campana?.paso, 0, 99, 0), prog: entero(p.campana?.prog, 0, 1e12, 0) };
@@ -1164,6 +1211,7 @@ const IMG = {
   divisor: sprite(84, g => { forma(g, [[0,-25],[22,-13],[22,13],[0,25],[-22,13],[-22,-13]], "#17a96a"); g.strokeStyle = "#a9ffd4"; g.beginPath(); g.moveTo(0,-25); g.lineTo(0,25); g.stroke(); luz(g,-9,0,8,"#55ff9a"); luz(g,9,0,8,"#55ff9a"); }),
   mini: sprite(48, g => { forma(g, [[0,-13],[12,0],[0,13],[-12,0]], "#17a96a"); luz(g, 0, 0, 6, "#55ff9a"); }),
   balaE: sprite(36, g => luz(g, 0, 0, 12, "#ff2a55")),
+  balaED: sprite(36, g => { luz(g, 0, 0, 12, "#ffb000"); g.save(); g.rotate(Math.PI / 4); g.strokeStyle = "#fff"; g.lineWidth = 3; g.strokeRect(-8, -8, 16, 16); g.restore(); }),
   misil: sprite(34, g => forma(g, [[0,-11],[5,8],[0,5],[-5,8]], "#55ff9a")),
   dron: sprite(36, g => { forma(g, [[0,-10],[9,6],[0,3],[-9,6]], "#36cfff"); luz(g, 0, 0, 4, "#b8f0ff"); })
 };
@@ -2042,7 +2090,7 @@ function premiar(p) {
   return c;
 }
 
-const NAVS = new Set(["menu", "ranking", "clan", "chat", "coop", "pase", "reto", "jugador", "hangar", "misiones", "evento", "portal", "recompensas", "ajustes"]);
+const NAVS = new Set(["menu", "ranking", "clan", "chat", "coop", "pase", "reto", "jugador", "hangar", "misiones", "evento", "portal", "recompensas", "ajustes", "logrosPant", "tuto"]);
 let pilaNav = [], atrasando = false;
 function cambiar(nuevo) {
   if (!atrasando && estado !== nuevo && NAVS.has(estado) && NAVS.has(nuevo)) { if (nuevo === "menu") pilaNav = []; else if (pilaNav[pilaNav.length - 1] !== estado) pilaNav.push(estado); }
@@ -2056,6 +2104,7 @@ function cambiar(nuevo) {
   if (document.activeElement) document.activeElement.blur();
   if (nuevo === "menu") {
     if (retoAmigo && !retoAvisado) { retoAvisado = true; setTimeout(() => toast(`⚔ ${retoAmigo.n} te reta: ${retoAmigo.p.toLocaleString("es-ES")} puntos (oleada ${retoAmigo.o}). ¡Supéralo!`), 600); }
+    if (!retoAmigo) { let visto = false; try { visto = localStorage.getItem("gi_tuto") === "1"; } catch {} if (!visto && perfil.partidas === 0) setTimeout(() => estado === "menu" && ACCIONES.tuto(), 600); }
     J = null; limpiarEscena();
     const p = leerPartida();
     $("bContinuar").hidden = !p;
@@ -2073,7 +2122,7 @@ let colaLogros = [], avisando = false;
 function revisarLogros() {
   for (const l of LOGROS) if (!perfil.logros.includes(l.id) && l.ok()) {
     perfil.logros.push(l.id); perfil.cristales += l.premio;
-    colaLogros.push(`🏆 ${l.nombre}  +${l.premio} 💎`);
+    colaLogros.push(`🏆 ${l.nombre}  +${l.premio} 💎`); vibra([40, 60, 40]);
   }
   guardarPerfil(); siguienteLogro();
 }
@@ -2144,6 +2193,7 @@ function rayoUlti(dt) {
 }
 const posDron = i => { const a = T * 1.8 + i * TAU / J.drones; return { x: J.x + Math.cos(a) * 56, y: J.y + Math.sin(a) * 30 }; };
 function usarBomba() {
+  vibra([30, 40, 80]);
   if (modReto()?.sinBombas) return anunciar("HOY NO HAY BOMBAS", 1);
   if (J.bombas <= 0) return anunciar("NO TE QUEDAN BOMBAS", 1);
   if (!J.infinito) J.bombas--;
@@ -2173,11 +2223,12 @@ function activarEscudo() {
   anunciar("¡ESCUDO ACTIVADO!", 1);
 }
 
+const vibra = p => { if (ajustes.vibra && navigator.vibrate) try { navigator.vibrate(p); } catch {} };
 function recibirDano() {
   if (estado !== "jugando" || J.dios || T < J.invulnHasta || T < J.escudoHasta) return;
   J.vida -= danoEnemigo(); J.combo = 0;
   J.invulnHasta = T + .5;
-  temblor = 12; herida = 1; SFX.dano();
+  temblor = 12; herida = 1; SFX.dano(); vibra(60);
   explotar(J.x, J.y, "#ff405c", 22);
   if (danoEnemigo() > 1) flotar(J.x, J.y - 40, "-" + danoEnemigo(), "#ff405c");
   if (J.vida <= 0 && J.revive) {
@@ -2198,7 +2249,7 @@ function terminar() {
   } else if (!J.trampas && J.coop) {                  // cooperativo: bonus según los puntos del equipo; no cuenta para el ranking
     ganados = premiar(J);
     const bonus = Math.min(150, Math.floor((J.puntos + (coop?.socio?.puntos || 0)) / 400));
-    perfil.cristales += bonus; ganados += bonus; guardarPerfil();
+    perfil.cristales += bonus; ganados += bonus; perfil.coopPartidas++; guardarPerfil();
     coopEnviar(true); setTimeout(cerrarCoop, 1200);
   } else if (!J.trampas && J.modo === "superv") {      // Supervivencia: ranking propio por tiempo
     ganados = premiar(J);
@@ -2820,7 +2871,7 @@ function dibujar() {
     disco(ctx, J.x, J.y - 24, 18 + Math.sin(T * 30) * 5, "#ffffff");
     ctx.globalCompositeOperation = "source-over";
   }
-  for (const b of balasE) { const k = 1 + Math.sin(T * 16 + b.x) * .14; ctx.drawImage(IMG.balaE.c, b.x - 18 * k, b.y - 18 * k, 36 * k, 36 * k); }
+  for (const b of balasE) { const k = 1 + Math.sin(T * 16 + b.x) * .14; ctx.drawImage((ajustes.dalt ? IMG.balaED : IMG.balaE).c, b.x - 18 * k, b.y - 18 * k, 36 * k, 36 * k); }
 
   if (J.vida > 0) {
     for (let i = 0; i < J.drones; i++) { const p = posDron(i); pon(IMG.dron, p.x, p.y); }
@@ -3793,12 +3844,45 @@ for (const t of document.querySelectorAll("#menu h1, #pausa h2")) t.addEventList
 
 /* ---------- Controles ---------- */
 let arrastre = null;
+function pintarLogros() {
+  const hechos = LOGROS.filter(l => perfil.logros.includes(l.id)).length;
+  $("logrosResumen").textContent = `${hechos} de ${LOGROS.length} conseguidos · los premios se cobran solos al lograrlos`;
+  $("logrosLista").replaceChildren(...LOGROS.slice().sort((a, b) => perfil.logros.includes(b.id) - perfil.logros.includes(a.id)).map(l => {
+    const hecho = perfil.logros.includes(l.id), d = document.createElement("div"), t = document.createElement("b"), c = document.createElement("small"), e = document.createElement("em");
+    d.className = "logro" + (hecho ? " hecho" : ""); t.textContent = (hecho ? "🏆 " : "🔒 ") + l.nombre; c.textContent = l.desc;
+    e.textContent = hecho ? "Conseguido" : "+" + l.premio + " 💎"; d.append(t, c);
+    if (!hecho && l.prog) { const [v, m] = l.prog(), p = document.createElement("progress"); p.max = m; p.value = Math.min(v, m); d.append(p, document.createTextNode(`${Math.min(v, m).toLocaleString("es-ES")} / ${m.toLocaleString("es-ES")} `)); }
+    d.append(e); return d;
+  }));
+}
+const TUTO = [
+  ["🚀 BIENVENIDO", "🕹", "Mueve tu nave con WASD o las flechas. En el móvil, arrastra el dedo por la pantalla. ¡Se dispara sola o con Espacio!"],
+  ["💣 HABILIDADES", "💥", "E lanza una bomba (máximo 4), Q activa el escudo y R la sobrecarga cuando está lista. En el móvil usa los botones de la derecha."],
+  ["👾 OLEADAS", "🌊", "Cada oleada trae más enemigos y más fuertes. Cada 5 hay un jefe que invoca esbirros: ¡no te quedes quieto!"],
+  ["💎 GEMAS Y MEJORAS", "🛒", "Destruye enemigos para ganar gemas y sube de nivel para elegir mejoras. Gástalas en el Hangar, los Aspectos y el Portal."],
+  ["🏆 COMPITE", "🤝", "Entra con una cuenta para salir en el ranking, unirte a un clan, chatear y jugar en cooperativo con un amigo. ¡Suerte, piloto!"]
+];
+let tutoPaso = 0;
+function pintarTuto() {
+  const [t, i, x] = TUTO[tutoPaso];
+  $("tutoTitulo").textContent = t; $("tutoIcono").textContent = i; $("tutoTexto").textContent = x;
+  $("tutoPuntos").textContent = TUTO.map((_, k) => k === tutoPaso ? "●" : "○").join(" ");
+  $("bTutoSig").textContent = tutoPaso === TUTO.length - 1 ? "¡A JUGAR!" : "SIGUIENTE";
+}
+function cerrarTuto() { try { localStorage.setItem("gi_tuto", "1"); } catch {} ACCIONES.atras(); }
 function pintarAjustes() {
   document.querySelectorAll(".bSonido").forEach(b => b.textContent = `🔊 Sonido: ${ajustes.sonido ? "sí" : "no"}`);
   document.querySelectorAll(".bMusica").forEach(b => b.textContent = `🎵 Música: ${ajustes.musica !== false ? "sí" : "no"}`);
   document.querySelectorAll(".bAuto").forEach(b => b.textContent = `🎯 Autodisparo: ${ajustes.auto ? "sí" : "no"}`);
   document.querySelectorAll(".bEfectos").forEach(b => b.textContent = `✨ Temblor y destellos: ${ajustes.efectos ? "sí" : "no"}`);
   document.querySelectorAll(".bNavidad").forEach(b => b.textContent = `🎄 Navidad: ${ajustes.navidad ? "sí" : "no"}`);
+  document.querySelectorAll(".bDalt").forEach(b => b.textContent = `👁 Modo daltónico: ${ajustes.dalt ? "sí" : "no"}`);
+  document.querySelectorAll(".bLetra").forEach(b => b.textContent = `🔠 Tamaño de letra: ${["normal", "grande", "muy grande"][ajustes.letra || 0]}`);
+  document.querySelectorAll(".bVibra").forEach(b => b.textContent = `📳 Vibración: ${ajustes.vibra ? "sí" : "no"}`);
+  document.querySelectorAll(".bSens").forEach(b => b.textContent = `👆 Sensibilidad táctil: ${({ .8: "baja", 1: "media", 1.3: "alta", 1.7: "muy alta" })[ajustes.sens] || "media"}`);
+  document.querySelectorAll(".bBotG").forEach(b => b.textContent = `🔘 Botones grandes: ${ajustes.botG ? "sí" : "no"}`);
+  document.body.classList.toggle("dalt", !!ajustes.dalt); document.body.classList.toggle("botG", !!ajustes.botG);
+  document.body.classList.toggle("letra1", ajustes.letra === 1); document.body.classList.toggle("letra2", ajustes.letra === 2);
   document.body.classList.toggle("navidad", ajustes.navidad);
   document.querySelectorAll("[data-dif]").forEach(b => b.classList.toggle("activo", b.dataset.dif === ajustes.dif));
 }
@@ -3840,6 +3924,14 @@ const ACCIONES = {
   },
   continuar: continuarPartida,
   menu: () => cambiar("menu"),
+  logros: () => { cambiar("logrosPant"); pintarLogros(); },
+  tuto: () => { tutoPaso = 0; cambiar("tuto"); pintarTuto(); },
+  tutoSig: () => { if (tutoPaso >= TUTO.length - 1) return cerrarTuto(); tutoPaso++; pintarTuto(); },
+  tutoSaltar: cerrarTuto,
+  dalt: () => alternar("dalt"), vibra: () => { alternar("vibra"); if (ajustes.vibra) vibra(80); },
+  botG: () => alternar("botG"),
+  letra: () => { ajustes.letra = ((ajustes.letra || 0) + 1) % 3; escribir("gi_ajustes", ajustes); pintarAjustes(); },
+  sens: () => { const o = [.8, 1, 1.3, 1.7]; ajustes.sens = o[(o.indexOf(ajustes.sens) + 1) % o.length]; escribir("gi_ajustes", ajustes); pintarAjustes(); },
   atras: () => { let p = pilaNav.pop(); if (p === estado) p = pilaNav.pop(); p = p || "menu"; atrasando = true; try { (ACCIONES[p] || (() => cambiar(p)))(); } finally { atrasando = false; } },
   hangar: () => { cambiar("hangar"); pintarHangar(); },
   datos: abrirDatos,
@@ -3948,7 +4040,7 @@ lienzo.addEventListener("pointerdown", e => {
 });
 lienzo.addEventListener("pointermove", e => {
   if (!arrastre || e.pointerId !== arrastre.id || estado !== "jugando") return;
-  const k = W / lienzo.clientWidth * 1.25;
+  const k = W / lienzo.clientWidth * 1.25 * (ajustes.sens || 1);
   J.x = limitar(J.x + (e.clientX - arrastre.x) * k, 25, W - 25);
   J.y = limitar(J.y + (e.clientY - arrastre.y) * k, 90, H - 40);
   arrastre.x = e.clientX; arrastre.y = e.clientY;

@@ -344,7 +344,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
     <ol id="rkLista"></ol>
     <p class="ayuda" id="rkNota"></p>
     <div class="fila"><button data-accion="clan">🛡 Clanes</button><button data-accion="chat">💬 Chat</button></div>
-    <button class="principal" data-accion="menu">VOLVER</button>
+    <button class="principal" data-accion="atras">VOLVER</button>
   </div></section>
 
   <section class="pantalla" id="clan"><div class="contenido">
@@ -365,7 +365,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
     <h4>CLASIFICACIÓN DE CLANES</h4>
     <ol id="clanLista"></ol>
     <p class="aviso" id="clanAviso" role="status"></p>
-    <button data-accion="ranking">VOLVER</button>
+    <button data-accion="atras">VOLVER</button>
   </div></section>
 
   <section class="pantalla" id="chat"><div class="contenido">
@@ -375,7 +375,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
     <div class="fila" id="chatEmotes"></div>
     <div class="fila"><input id="chatTexto" maxlength="100" placeholder="Escribe un mensaje…" autocomplete="off"><button data-accion="chatEnviar">Enviar</button></div>
     <p class="aviso" id="chatAviso" role="status"></p>
-    <button data-accion="ranking">VOLVER</button>
+    <button data-accion="atras">VOLVER</button>
   </div></section>
 
   <section class="pantalla" id="coop"><div class="contenido">
@@ -403,7 +403,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
     <p class="ayuda">Juega partidas para ganar XP: cada 100 XP subes un nivel. El pase se reinicia cada mes. El nivel 30 da un título exclusivo.</p>
     <div class="paseGrid" id="paseGrid"></div>
     <button class="principal" data-accion="paseTodo" id="bPaseTodo">RECLAMAR TODO</button>
-    <button data-accion="reto">VOLVER</button>
+    <button data-accion="atras">VOLVER</button>
   </div></section>
 
   <section class="pantalla" id="reto"><div class="contenido">
@@ -421,7 +421,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
     <ol id="supLista"></ol>
     <button data-accion="coop">🤝 Cooperativo (2 jugadores)</button>
     <button data-accion="pase">🎟 Pase de temporada</button>
-    <button data-accion="menu">VOLVER</button>
+    <button data-accion="atras">VOLVER</button>
   </div></section>
 
   <section class="pantalla" id="jugador"><div class="contenido">
@@ -431,7 +431,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
     <div id="pjInsignias"></div>
     <ul id="pjDatos"></ul>
     <p class="ayuda" id="pjNota"></p>
-    <button class="principal" data-accion="ranking">VOLVER AL RANKING</button>
+    <button class="principal" data-accion="atras">VOLVER</button>
   </div></section>
 
   <section class="pantalla" id="ajustes"><div class="contenido">
@@ -2042,7 +2042,10 @@ function premiar(p) {
   return c;
 }
 
+const NAVS = new Set(["menu", "ranking", "clan", "chat", "coop", "pase", "reto", "jugador", "hangar", "misiones", "evento", "portal", "recompensas", "ajustes"]);
+let pilaNav = [], atrasando = false;
 function cambiar(nuevo) {
+  if (!atrasando && estado !== nuevo && NAVS.has(estado) && NAVS.has(nuevo)) { if (nuevo === "menu") pilaNav = []; else if (pilaNav[pilaNav.length - 1] !== estado) pilaNav.push(estado); }
   estado = nuevo;
   teclas.clear();
   arrastre = null;
@@ -3821,6 +3824,7 @@ const ACCIONES = {
   },
   continuar: continuarPartida,
   menu: () => cambiar("menu"),
+  atras: () => { let p = pilaNav.pop(); if (p === estado) p = pilaNav.pop(); p = p || "menu"; atrasando = true; try { (ACCIONES[p] || (() => cambiar(p)))(); } finally { atrasando = false; } },
   hangar: () => { cambiar("hangar"); pintarHangar(); },
   datos: abrirDatos,
   exportar, importar, entrar,
@@ -3848,7 +3852,7 @@ const ACCIONES = {
   coopCrear: () => conectarCoop(ws => ws.send(JSON.stringify({ t: "crear" }))),
   coopUnir: () => { const c = $("coopCodigo").value.trim().toUpperCase(); if (c.length === 4) conectarCoop(ws => ws.send(JSON.stringify({ t: "unir", codigo: c }))); },
   coopEmpezar: () => coop?.ws?.send(JSON.stringify({ t: "empezar" })),
-  coopSalir: () => { cerrarCoop(true); cambiar("reto"); pintarReto(); },
+  coopSalir: () => { cerrarCoop(true); ACCIONES.atras(); },
   ranking: () => { cambiar("ranking"); cargarRanking(); },
   reto: () => { cambiar("reto"); pintarReto(); },
   jugarReto, jugarSuperv, reyes: reclamarReyes,

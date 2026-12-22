@@ -249,6 +249,14 @@ if (PUSH_OK) webpush.setVapidDetails(process.env.VAPID_CONTACTO || 'https://gala
 /* ---------- API ---------- */
 async function api(req, res, ruta, url) {
   const ip = ipDe(req);
+  if (req.method === 'GET' && ruta === 'anuncio') {                       // anuncio del administrador (caché en memoria 60 s)
+    if (Date.now() - anuncioCache.t > 60000) {
+      const f = await db.get(Q.leerConfig, ['anuncio']);
+      try { anuncioCache = { t: Date.now(), v: f ? JSON.parse(f.valor) : null }; } catch { anuncioCache = { t: Date.now(), v: null }; }
+    }
+    const a = anuncioCache.v && anuncioCache.v.hasta > Date.now() ? anuncioCache.v : null;
+    return responder(res, 200, { anuncio: a && { id: a.id, texto: a.texto, hasta: a.hasta } }, { 'Cache-Control': 'public, max-age=30' });
+  }
   if (req.method === 'GET' && ruta === 'ping') return responder(res, 200, { ok: true });          // sin tocar la base de datos: así Neon puede dormirse
 
   if (req.method === 'POST' && (ruta === 'registro' || ruta === 'entrar')) {
@@ -563,6 +571,19 @@ async function api(req, res, ruta, url) {
       await db.run(Q.ponerSilencio, [u.id, min ? Date.now() + min * 60000 : 0]);
       return responder(res, 200, { ok: true, nombre: u.nombre, minutos: min });
     }
+    if (req.method === 'POST' && ruta === 'admin/anuncio') {
+      const b = await leerCuerpo(req, 2048), texto = String(b.texto ?? '').replace(/\s+/g, ' ').trim().slice(0, 200), horas = Math.max(1, Math.min(24 * 30, Math.floor(Number(b.horas) || 48)));
+      if (texto.length < 3) throw new Err(422, 'Escribe el anuncio (mínimo 3 caracteres).');
+      const a = { id: Date.now(), texto, hasta: Date.now() + horas * 3600000 };
+      await db.run(Q.ponerConfig, ['anuncio', JSON.stringify(a)]); anuncioCache = { t: Date.now(), v: a };
+      if (b.push) difundirPush('📢 Galaxy Invaders', texto).catch(() => {});
+      return responder(res, 200, { ok: true, anuncio: a });
+    }
+    if (req.method === 'DELETE' && ruta === 'admin/anuncio') {
+      await db.run(Q.ponerConfig, ['anuncio', 'null']); anuncioCache = { t: Date.now(), v: null };
+      return responder(res, 200, { ok: true });
+    }
+    if (req.method === 'GET' && ruta === 'admin/anuncio') { const f = await db.get(Q.leerConfig, ['anuncio']); let a = null; try { a = f ? JSON.parse(f.valor) : null; } catch {} return responder(res, 200, { anuncio: a && a.hasta > Date.now() ? a : null }); }
     if (req.method === 'GET' && ruta === 'admin/chat') return responder(res, 200, { mensajes: (await db.all(Q.chatAdmin)).map(m => ({ id: Number(m.id), nombre: m.nombre, texto: m.texto, fecha: Number(m.fecha) })) });
     if (req.method === 'DELETE' && ruta.startsWith('admin/chat/')) { await db.run(Q.borrarMensaje, [Number(ruta.slice(11))]); return responder(res, 200, { ok: true }); }
     if (req.method === 'GET' && ruta === 'admin/clanes') return responder(res, 200, { clanes: (await db.all(Q.clanesAdmin)).map(c => ({ id: Number(c.id), nombre: c.nombre, etiqueta: c.etiqueta, miembros: Number(c.miembros) })) });
@@ -669,6 +690,7 @@ servidor.on('upgrade', async (req, socket, head) => {
 });
 
 /* ---------- Avisos push: solo se envían mientras el servidor está despierto; sin consultas a la base de datos salvo al cambiar de día o de semana ---------- */
+let anuncioCache = { t: 0, v: null };
 async function difundirPush(titulo, texto) {
   if (!PUSH_OK) return;
   for (const s of await db.all(Q.suscripciones)) {

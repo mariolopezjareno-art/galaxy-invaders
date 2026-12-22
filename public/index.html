@@ -36,6 +36,8 @@ button.activo{border-color:var(--amarillo);color:var(--amarillo)}
 .carta em{display:block;color:var(--amarillo);font-style:normal;font-size:13px;margin-top:6px}
 .num{font-size:28px;color:var(--amarillo);font-weight:800}
 ol{list-style-position:inside;color:var(--gris);line-height:1.7}
+#anuncio{display:flex;align-items:center;gap:10px;max-width:560px;margin:0 auto 10px;padding:9px 14px;border-radius:12px;background:linear-gradient(90deg,#ffb02e33,#ff4d8d33);border:1px solid #ffb02e;font-size:14px;text-align:left}
+#anuncio span{flex:1}#anuncio button{padding:2px 8px;min-width:0}
 body.dalt{--verde:#3fa9ff;--rojo:#ffb000;--amarillo:#ffffff}
 body.letra1 .contenido{zoom:1.15}body.letra2 .contenido{zoom:1.3}
 body.botG #botones button{min-width:92px;padding:16px 10px;font-size:17px}
@@ -298,6 +300,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
   </div></section>
 
   <section class="pantalla" id="menu">
+    <div id="anuncio" role="status" hidden><span id="anuncioTexto"></span><button id="anuncioX" aria-label="Cerrar anuncio">✕</button></div>
     <header id="hudTop">
       <button class="jugador" data-accion="ajustes" aria-label="Cuenta y ajustes">
         <canvas id="avatar" width="100" height="100"></canvas>
@@ -2104,6 +2107,7 @@ function cambiar(nuevo) {
   if (document.activeElement) document.activeElement.blur();
   if (nuevo === "menu") {
     if (retoAmigo && !retoAvisado) { retoAvisado = true; setTimeout(() => toast(`⚔ ${retoAmigo.n} te reta: ${retoAmigo.p.toLocaleString("es-ES")} puntos (oleada ${retoAmigo.o}). ¡Supéralo!`), 600); }
+    cargarAnuncio();
     if (!retoAmigo) { let visto = false; try { visto = localStorage.getItem("gi_tuto") === "1"; } catch {} if (!visto && perfil.partidas === 0) setTimeout(() => estado === "menu" && ACCIONES.tuto(), 600); }
     J = null; limpiarEscena();
     const p = leerPartida();
@@ -3888,6 +3892,14 @@ function pintarAjustes() {
 }
 function alternar(clave) { ajustes[clave] = !ajustes[clave]; escribir("gi_ajustes", ajustes); pintarAjustes(); }
 
+let anuncioT = 0;
+async function cargarAnuncio() {
+  if (!online || Date.now() - anuncioT < 120000) return; anuncioT = Date.now();
+  const r = await api("anuncio"); if (r.status !== 200) return;
+  const a = r.datos.anuncio; let visto = ""; try { visto = localStorage.getItem("gi_anuncio") || ""; } catch {}
+  $("anuncio").hidden = !a || String(a.id) === visto;
+  if (a) { $("anuncioTexto").textContent = "📢 " + a.texto; $("anuncioX").onclick = () => { $("anuncio").hidden = true; try { localStorage.setItem("gi_anuncio", String(a.id)); } catch {} }; }
+}
 let promptInstalar = null;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); promptInstalar = e; $("bInstalar").hidden = false; });
 addEventListener("appinstalled", () => { promptInstalar = null; $("bInstalar").hidden = true; toast("📲 App instalada"); });

@@ -49,6 +49,14 @@ const vistas = {
     const lista = el("div"), cargar = async () => { const d = await api("admin/chat"); lista.replaceChildren(tabla(["Fecha", "Jugador", "Mensaje", ""], d.mensajes.map(m => [fecha(m.fecha), m.nombre, m.texto, el("button", { className: "mal", onclick: () => hacer(async () => { await api("admin/chat/" + m.id, "DELETE"); cargar(); }) }, "Borrar")]))); };
     await cargar(); return lista;
   },
+  async Anuncios() {
+    const cont = el("div"), txt = el("input", { placeholder: "Texto del anuncio (máx. 200)", maxLength: 200, style: "width:100%" }), h = el("input", { type: "number", value: 48, min: 1, max: 720, style: "width:90px" }),
+      pu = el("input", { type: "checkbox" }), act = el("p"), cargar = async () => { const d = await api("admin/anuncio"); act.textContent = d.anuncio ? `Activo hasta ${fecha(d.anuncio.hasta)}: «${d.anuncio.texto}»` : "No hay ningún anuncio activo."; };
+    cont.append(el("p", {}, "El anuncio aparece como un aviso en el menú de todos los jugadores."), txt, el("p", {}, "Duración (horas): ", h, "  ", pu, " Enviar también como aviso push"),
+      el("button", { onclick: () => hacer(async () => { await api("admin/anuncio", "POST", { texto: txt.value, horas: Number(h.value), push: pu.checked }); txt.value = ""; await cargar(); }, "Anuncio publicado") }, "Publicar"), " ",
+      el("button", { className: "mal", onclick: () => hacer(async () => { await api("admin/anuncio", "DELETE"); await cargar(); }, "Anuncio retirado") }, "Retirar"), act);
+    await cargar(); return cont;
+  },
   async Clanes() {
     const lista = el("div"), cargar = async () => { const d = await api("admin/clanes"); lista.replaceChildren(tabla(["Clan", "TAG", "Miembros", ""], d.clanes.map(c => [c.nombre, c.etiqueta, String(c.miembros), el("button", { className: "mal", onclick: () => { if (confirm("¿Borrar el clan " + c.nombre + "?")) hacer(async () => { await api("admin/clan/" + c.id, "DELETE"); cargar(); }); } }, "Borrar")]))); };
     await cargar(); return lista;

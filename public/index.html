@@ -338,7 +338,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
 
   <section class="pantalla" id="ranking"><div class="contenido">
     <h2>🏆 RANKING MUNDIAL</h2>
-    <div class="pestanasRk"><button data-rk="temporada">Temporada</button><button data-rk="puntos">Mejor puntuación</button><button data-rk="oleada">Mejor oleada</button></div>
+    <div class="pestanasRk"><button data-rk="temporada">Temporada</button><button data-rk="puntos">Mejor puntuación</button><button data-rk="oleada">Mejor oleada</button><button data-rk="coop">🤝 Coop</button></div>
     <p class="ayuda" id="rkTemp"></p>
     <p id="rkYo" role="status"></p>
     <ol id="rkLista"></ol>
@@ -3461,6 +3461,8 @@ function pintarCoop() {
 }
 function coopEnviar(final = false) {
   if (!coop?.ws || coop.ws.readyState !== 1 || !J) return;
+  if (final) coop.ws.send(JSON.stringify({ t: "estado", x: Math.round(J.x), y: Math.round(J.y), vida: 0, puntos: J.puntos, oleada: J.oleada, vivo: false })), coop.ws.send(JSON.stringify({ t: "fin" }));
+  if (final) return;
   coop.ws.send(JSON.stringify({ t: "estado", x: Math.round(J.x), y: Math.round(J.y), vida: Math.max(0, J.vida), puntos: J.puntos, oleada: J.oleada, vivo: !final && J.vida > 0 }));
 }
 function conectarCoop(primero) {
@@ -3580,6 +3582,20 @@ async function cargarRanking(tipo = rkTipo) {
   rkTipo = tipo;
   document.querySelectorAll("[data-rk]").forEach(b => b.classList.toggle("activo", b.dataset.rk === tipo));
   $("rkLista").replaceChildren(); $("rkYo").textContent = "Cargando…"; $("rkNota").textContent = ""; $("rkTemp").textContent = "";
+  if (tipo === "coop") {
+    const r = await api("coop/ranking");
+    if (rkTipo !== tipo || estado !== "ranking") return;
+    if (r.status !== 200) { $("rkYo").textContent = "No se pudo cargar el ranking."; return; }
+    const yo = nombreCuenta().toLowerCase(), medallas = ["🥇", "🥈", "🥉"];
+    $("rkYo").textContent = "Mejores parejas · suman los puntos de los dos";
+    $("rkNota").textContent = r.datos.filas.length ? "" : "Aún no hay parejas: ¡juega en cooperativo con un amigo!";
+    $("rkLista").replaceChildren(...r.datos.filas.map((f, i) => {
+      const li = filaTop(i, `${f.a} + ${f.b}`, `oleada ${f.oleada}`, Number(f.puntos).toLocaleString("es-ES"));
+      if ([f.a, f.b].some(n => n.toLowerCase() === yo)) li.classList.add("yo");
+      return li;
+    }));
+    return;
+  }
   const r = await api("ranking?tipo=" + tipo + "&n=50");
   if (rkTipo !== tipo || estado !== "ranking") return;
   if (r.status !== 200) { $("rkYo").textContent = r.datos.error || "No se pudo cargar el ranking."; return; }

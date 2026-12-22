@@ -126,6 +126,8 @@ const Q = {
   suscripciones: 'SELECT endpoint, datos FROM suscripciones LIMIT 1000',
   cobroHecho: 'SELECT 1 AS x FROM clan_cobros WHERE usuario_id = ? AND semana = ?',
   ponerSuperv: `INSERT INTO supervivencia (usuario_id, segundos, oleada, puntos) VALUES (?, ?, ?, ?) ON CONFLICT (usuario_id) DO UPDATE SET segundos = excluded.segundos, oleada = excluded.oleada, puntos = excluded.puntos`,
+  ponerCoop: 'INSERT INTO coop (j1, j2, puntos, oleada, fecha) VALUES (?, ?, ?, ?, ?) ON CONFLICT (j1, j2) DO UPDATE SET puntos = excluded.puntos, oleada = excluded.oleada, fecha = excluded.fecha WHERE excluded.puntos > coop.puntos',
+  topCoop: 'SELECT a.nombre AS a, b.nombre AS b, c.puntos, c.oleada FROM coop c JOIN usuarios a ON a.id = c.j1 JOIN usuarios b ON b.id = c.j2 ORDER BY c.puntos DESC LIMIT 20',
   miSuperv: 'SELECT segundos, oleada, puntos FROM supervivencia WHERE usuario_id = ?',
   topSuperv: 'SELECT u.nombre, s.segundos, s.oleada, s.puntos FROM supervivencia s JOIN usuarios u ON u.id = s.usuario_id ORDER BY s.segundos DESC, s.puntos DESC LIMIT 20',
   posSuperv: 'SELECT COUNT(*) AS n FROM supervivencia WHERE segundos > ?',
@@ -427,6 +429,10 @@ async function api(req, res, ruta, url) {
     return responder(res, 200, { premios: filas.map(f => ({ temporada: Number(f.temporada), puesto: Number(f.puesto), gemas: Number(f.gemas) })), gemas: filas.reduce((a, f) => a + Number(f.gemas), 0) });
   }
 
+  if (ruta === 'coop/ranking' && req.method === 'GET') {
+    const filas = (await db.all(Q.topCoop)).map(f => ({ a: f.a, b: f.b, puntos: Number(f.puntos), oleada: Number(f.oleada) }));
+    return responder(res, 200, { filas }, { 'Cache-Control': 'public, max-age=10' });
+  }
   if (ruta === 'superv') {                                             // modo Supervivencia: gana quien aguanta más tiempo
     if (req.method === 'GET') {
       const filas = await db.all(Q.topSuperv);
@@ -613,9 +619,17 @@ function salirSala(ws) {
   if (!sala.j.length) return salas.delete(codigo);
   sala.iniciada = false; difundirSala(sala, { t: 'companero_salio' }); difundirSala(sala, infoSala(codigo, sala));
 }
+async function registrarCoop(sala) {                  // el servidor mide el tiempo y suma los puntos que cada uno fue enviando
+  if (sala.registrado || !sala.inicio) return; sala.registrado = true; clearTimeout(sala.temp);
+  const [a, b] = sala.jugadores; if (!a || !b || a.uid === b.uid) return;
+  const total = a.ult.puntos + b.ult.puntos, oleada = Math.max(a.ult.oleada, b.ult.oleada, 1), dur = (Date.now() - sala.inicio) / 1000;
+  if (dur < 20 || total < 100 || !ritmoPlausible(total / 2, oleada, dur)) return;
+  const [j1, j2] = a.uid < b.uid ? [a.uid, b.uid] : [b.uid, a.uid];
+  try { await db.run(Q.ponerCoop, [j1, j2, total, oleada, Date.now()]); } catch (e) { console.error('coop', e.message); }
+}
 const num = (v, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : 0;
-function conectarWs(ws, nombre) {
-  ws.nombre = nombre; ws.sala = null; ws.msgs = 0; ws.vivo = true;
+function conectarWs(ws, nombre, uid) {
+  ws.nombre = nombre; ws.uid = uid; ws.ult = { puntos: 0, oleada: 1 }; ws.sala = null; ws.msgs = 0; ws.vivo = true;
   const reloj = setInterval(() => { ws.msgs = 0; if (!ws.vivo) return ws.terminate(); ws.vivo = false; ws.ping(); }, 5000);
   ws.on('pong', () => { ws.vivo = true; });
   ws.on('message', raw => {
@@ -631,10 +645,14 @@ function conectarWs(ws, nombre) {
       sala.j.push(ws); ws.sala = c; difundirSala(sala, infoSala(c, sala));
     } else if (m.t === 'empezar') {
       const sala = salas.get(ws.sala);
-      if (sala && sala.j[0] === ws && sala.j.length === 2 && !sala.iniciada) { sala.iniciada = true; difundirSala(sala, { t: 'empezar' }); }
+      if (sala && sala.j[0] === ws && sala.j.length === 2 && !sala.iniciada) { sala.iniciada = true; sala.inicio = Date.now(); sala.registrado = false; sala.fines = new Set(); sala.jugadores = [...sala.j]; sala.j.forEach(x => { x.ult = { puntos: 0, oleada: 1 }; }); difundirSala(sala, { t: 'empezar' }); }
     } else if (m.t === 'estado') {
       const sala = salas.get(ws.sala), otro = sala?.j.find(x => x !== ws);
+      if (sala?.iniciada) ws.ult = { puntos: Math.max(ws.ult.puntos, num(m.puntos, 0, 3e6)), oleada: Math.max(ws.ult.oleada, num(m.oleada, 1, 500)) };
       if (otro) enviarWs(otro, { t: 'estado', x: num(m.x, 0, 2000), y: num(m.y, 0, 2000), vida: num(m.vida, 0, 999), puntos: num(m.puntos, 0, 3e6), oleada: num(m.oleada, 1, 500), vivo: !!m.vivo, nombre: ws.nombre });
+    } else if (m.t === 'fin') {
+      const sala = salas.get(ws.sala); if (!sala?.iniciada || sala.registrado) return;
+      sala.fines.add(ws); if (sala.fines.size >= 2) registrarCoop(sala); else if (!sala.temp) sala.temp = setTimeout(() => registrarCoop(sala), 6000);
     } else if (m.t === 'salir') salirSala(ws);
   });
   ws.on('close', () => { clearInterval(reloj); salirSala(ws); });
@@ -646,7 +664,7 @@ servidor.on('upgrade', async (req, socket, head) => {
     if (url.pathname !== '/ws' || !/^[\w-]{20,80}$/.test(token)) return socket.destroy();
     const s = await db.get(Q.sesion, [sha(token), Date.now()]);
     if (!s) return socket.destroy();
-    wss.handleUpgrade(req, socket, head, ws => conectarWs(ws, s.nombre));
+    wss.handleUpgrade(req, socket, head, ws => conectarWs(ws, s.nombre, Number(s.usuario_id)));
   } catch { socket.destroy(); }
 });
 

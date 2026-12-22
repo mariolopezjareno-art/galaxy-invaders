@@ -119,3 +119,12 @@ CREATE TABLE IF NOT EXISTS suscripciones (       -- avisos push (opcionales)
   usuario_id INTEGER REFERENCES usuarios(id) ON DELETE CASCADE,
   datos    TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS coop (                -- mejor resultado de cada pareja en cooperativo
+  j1      INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  j2      INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  puntos  INTEGER NOT NULL,
+  oleada  INTEGER NOT NULL,
+  fecha   INTEGER NOT NULL,
+  PRIMARY KEY (j1, j2)
+);

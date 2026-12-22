@@ -140,10 +140,13 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
 .monedas{display:flex;align-items:center;gap:8px}
 .chip{padding:8px 14px;border-radius:20px;background:#0c1531dd;border:1px solid #36cfff55;font-weight:800;white-space:nowrap}
 .icono{width:42px;height:42px;padding:0;border-radius:50%;font-size:20px}
-#nav{grid-area:nav;display:flex;flex-direction:column;gap:10px;align-self:center}
-#nav button{position:relative;display:flex;align-items:center;gap:12px;text-align:left;padding:13px 16px;font-size:15px;border-radius:14px 4px 14px 4px;border-left:4px solid var(--azul)}
-#nav button:hover:not(:disabled){border-left-color:var(--amarillo);transform:translateX(4px)}
-#nav .ico{font-size:24px;width:30px;text-align:center;flex:none}
+#nav{grid-area:nav;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-self:center}
+#nav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:14px 4px;font-size:13px;font-weight:700;border-radius:16px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 26%,#0c1531),#0c1531 75%);transition:transform .15s,box-shadow .15s}
+#nav button:hover:not(:disabled){transform:translateY(-3px) scale(1.03);box-shadow:0 6px 22px color-mix(in srgb,var(--c) 45%,transparent);border-color:var(--c)}
+#nav button:active{transform:scale(.96)}
+#nav .ico{font-size:30px;line-height:1;filter:drop-shadow(0 0 8px var(--c))}
+.modos{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.modos button{padding:8px 16px;font-size:13px;border-radius:20px;background:#0c1531cc}
 .punto{display:none;position:absolute;top:-7px;right:-5px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#ff3d81;color:#fff;font:800 12px/22px system-ui,sans-serif;text-align:center;font-style:normal;box-shadow:0 0 14px #ff3d81}
 .punto.ver{display:block;animation:latir .9s ease-in-out infinite alternate}
 #centro{grid-area:centro;display:flex;flex-direction:column;align-items:center;min-height:0;min-width:0}
@@ -175,10 +178,11 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
   #lado{flex-direction:row;overflow-x:auto;align-self:stretch;padding:2px 2px 6px;scroll-snap-type:x mandatory}
   #lado .tarjeta{flex:0 0 76%;scroll-snap-align:start}
   #lado .tarjeta.fija{display:none}
-  #nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;align-self:stretch}
-  #nav button{flex-direction:column;gap:2px;padding:9px 2px;font-size:11px;text-align:center;border-left-width:2px;border-radius:12px}
+  #nav{display:flex;overflow-x:auto;gap:8px;align-self:stretch;padding:8px 2px 6px;scroll-snap-type:x proximity;scrollbar-width:none}
+  #nav button{flex:0 0 72px;scroll-snap-align:start;padding:9px 2px;font-size:11px}
   #nav button:hover:not(:disabled){transform:none}
-  #nav .ico{font-size:22px}
+  #nav .ico{font-size:24px}
+  .modos button{padding:7px 12px;font-size:12px}
   #pie span:last-child{display:none}
   #jugar button.principal{padding:13px 30px;font-size:18px}
 }
@@ -298,13 +302,17 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
       </div>
     </header>
     <nav id="nav" aria-label="Menú principal">
-      <button data-accion="hangar"><span class="ico">🚀</span><span>Hangar</span></button>
-      <button data-accion="verAspectos"><span class="ico">✨</span><span>Aspectos</span></button>
-      <button data-accion="misiones" id="bMisiones"><span class="ico">🎯</span><span>Misiones</span><i class="punto" id="nMisiones"></i></button>
-      <button data-accion="reto" id="bReto"><span class="ico">📅</span><span>Reto</span></button>
-      <button data-accion="portal" id="bPortal"><span class="ico">🌌</span><span>Portal</span></button>
-      <button data-accion="recompensas" id="bLogin"><span class="ico">🎁</span><span>Diaria</span><i class="punto" id="nLogin"></i></button>
-      <button data-accion="ranking" id="bRanking" hidden><span class="ico">🏆</span><span>Ranking</span></button>
+      <button data-accion="hangar" style="--c:#36cfff"><span class="ico">🚀</span><span>Hangar</span></button>
+      <button data-accion="verAspectos" style="--c:#b45cff"><span class="ico">✨</span><span>Aspectos</span></button>
+      <button data-accion="misiones" style="--c:#ff9f43" id="bMisiones"><span class="ico">🎯</span><span>Misiones</span><i class="punto" id="nMisiones"></i></button>
+      <button data-accion="reto" style="--c:#2ee59d" id="bReto"><span class="ico">📅</span><span>Desafíos</span></button>
+      <button data-accion="portal" style="--c:#7b6bff" id="bPortal"><span class="ico">🌌</span><span>Portal</span></button>
+      <button data-accion="recompensas" style="--c:#ff4d8d" id="bLogin"><span class="ico">🎁</span><span>Diaria</span><i class="punto" id="nLogin"></i></button>
+      <button data-accion="pase" style="--c:#ffd166"><span class="ico">🎟</span><span>Pase</span></button>
+      <button data-accion="ranking" style="--c:#ffb703" id="bRanking" hidden><span class="ico">🏆</span><span>Ranking</span></button>
+      <button data-accion="clan" style="--c:#4dabf7" id="bClan" hidden><span class="ico">🛡</span><span>Clanes</span></button>
+      <button data-accion="chat" style="--c:#63e6be" id="bChat" hidden><span class="ico">💬</span><span>Chat</span></button>
+      <button data-accion="coop" style="--c:#ff8787" id="bCoop" hidden><span class="ico">🤝</span><span>Coop</span></button>
     </nav>
     <div id="centro">
       <div class="marca"><h1 class="logo">GALAXY INVADERS</h1><small>ULTIMATE EDITION</small></div>
@@ -317,6 +325,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
         <div class="segmentos" id="dificultades" role="group" aria-label="Dificultad">
           <button data-dif="facil">Fácil</button><button data-dif="normal">Normal</button><button data-dif="dificil">Difícil ×1,5</button>
         </div>
+        <div class="modos"><button data-accion="jugarSuperv">☠ Supervivencia</button><button data-accion="coop" id="bCoop2" hidden>🤝 Cooperativo</button><button data-accion="reto">📅 Reto del día</button></div>
       </div>
     </div>
     <aside id="lado">
@@ -3620,7 +3629,7 @@ function dibujarHub(dt) {
 }
 function pintarBotonesMenu() {
   const ev = eventoActivo(), r = rango();
-  $("bEvento").hidden = !ev; $("chipCopos").hidden = !ev; $("bRanking").hidden = !online;
+  $("bEvento").hidden = !ev; $("chipCopos").hidden = !ev; $("bRanking").hidden = !online; for (const id of ["bClan", "bChat", "bCoop", "bCoop2"]) $(id).hidden = !online || cuentaId === "invitado";
   if (ev) { $("evCuenta").textContent = lapso(FIN_EVENTO - Date.now()); $("evCopos").textContent = `❄ ${perfil.copos} copos · Girar ›`; $("chipCopos").textContent = `❄ ${perfil.copos}`; }
   $("chipGemas").textContent = `💎 ${perfil.cristales}`;
   $("hudNombre").textContent = perfil.piloto;

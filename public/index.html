@@ -226,6 +226,13 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
 .paseNiv b{display:block;font-size:15px}
 .paseNiv.toca{border-color:var(--amarillo);cursor:pointer;box-shadow:0 0 12px #ffe45c66}
 .paseNiv.hecho{opacity:.4}
+#chatLog{height:38vh;overflow:auto;text-align:left;background:#0c1531aa;border:1px solid #31456f;border-radius:10px;padding:8px;font-size:13px;margin:8px 0}
+#chatLog p{margin:0 0 4px;word-break:break-word}#chatLog b{margin-right:6px}
+#clanLista li,#clanMiembros li{display:flex;align-items:center;gap:8px}
+#clanLista li .nom,#clanMiembros li .nom{flex:1;text-align:left}
+#coopJug{list-style:none;padding:0;margin:8px 0}
+#coopJug li{background:#0c1531aa;border:1px solid #31456f;border-radius:10px;padding:8px;margin:4px 0}
+#coopCod{font-size:34px;letter-spacing:8px;color:var(--amarillo)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:60;background:#0c1531f2;border:2px solid var(--amarillo);border-radius:12px;padding:10px 16px;font-weight:800;max-width:90vw;text-align:center;transition:opacity .3s,transform .3s}
 #toast.ver{opacity:1;transform:translate(-50%,0)}
 #rkLista .val{font-weight:900;font-size:18px;color:var(--azul);font-variant-numeric:tabular-nums}
@@ -327,7 +334,56 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
     <p id="rkYo" role="status"></p>
     <ol id="rkLista"></ol>
     <p class="ayuda" id="rkNota"></p>
+    <div class="fila"><button data-accion="clan">🛡 Clanes</button><button data-accion="chat">💬 Chat</button></div>
     <button class="principal" data-accion="menu">VOLVER</button>
+  </div></section>
+
+  <section class="pantalla" id="clan"><div class="contenido">
+    <h2>🛡 CLANES</h2>
+    <div id="clanMio" hidden>
+      <h3 id="clanTitulo"></h3>
+      <p id="clanMeta"></p>
+      <div class="barraPase"><i id="clanBarra"></i></div>
+      <button class="principal" data-accion="clanCobrar" id="bClanCobrar">COBRAR PREMIO</button>
+      <h4>MIEMBROS (puntos de esta semana)</h4>
+      <ol id="clanMiembros"></ol>
+      <button data-accion="clanSalir">Salir del clan</button>
+    </div>
+    <div id="clanSin" hidden>
+      <p class="ayuda">Crea un clan o únete a uno: se suman los mejores puntos de la semana de todos los miembros y, si llegáis a la meta, cada uno cobra 200 💎.</p>
+      <div class="fila"><input id="clanNombre" maxlength="20" placeholder="Nombre del clan" autocomplete="off"><input id="clanEtiq" maxlength="4" placeholder="TAG" autocomplete="off" style="max-width:90px"><button data-accion="clanCrear">Crear</button></div>
+    </div>
+    <h4>CLASIFICACIÓN DE CLANES</h4>
+    <ol id="clanLista"></ol>
+    <p class="aviso" id="clanAviso" role="status"></p>
+    <button data-accion="ranking">VOLVER</button>
+  </div></section>
+
+  <section class="pantalla" id="chat"><div class="contenido">
+    <h2>💬 CHAT</h2>
+    <p class="ayuda">Sé amable. Sin insultos, enlaces ni datos de contacto: los mensajes se filtran y se pueden borrar.</p>
+    <div id="chatLog" role="log"></div>
+    <div class="fila" id="chatEmotes"></div>
+    <div class="fila"><input id="chatTexto" maxlength="100" placeholder="Escribe un mensaje…" autocomplete="off"><button data-accion="chatEnviar">Enviar</button></div>
+    <p class="aviso" id="chatAviso" role="status"></p>
+    <button data-accion="ranking">VOLVER</button>
+  </div></section>
+
+  <section class="pantalla" id="coop"><div class="contenido">
+    <h2>🤝 COOPERATIVO</h2>
+    <p class="ayuda">Dos jugadores a la vez: cada uno en su pantalla, viendo la nave del otro y sumando los puntos del equipo. Al terminar hay bonus de 💎.</p>
+    <p id="coopEstado" role="status"></p>
+    <div id="coopAcciones">
+      <button class="principal" data-accion="coopCrear">Crear sala</button>
+      <div class="fila"><input id="coopCodigo" maxlength="4" placeholder="CÓDIGO" autocomplete="off" style="max-width:130px;text-transform:uppercase"><button data-accion="coopUnir">Unirme</button></div>
+    </div>
+    <div id="coopSala" hidden>
+      <div id="coopCod"></div>
+      <p class="ayuda">Pásale el código a tu compañero.</p>
+      <ul id="coopJug"></ul>
+      <button class="principal" data-accion="coopEmpezar" id="bCoopEmpezar">▶ EMPEZAR</button>
+    </div>
+    <button data-accion="coopSalir">VOLVER</button>
   </div></section>
 
   <section class="pantalla" id="pase"><div class="contenido">
@@ -354,6 +410,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
     <p id="supYo" role="status"></p>
     <button class="principal" data-accion="jugarSuperv" id="bJugarSuperv">☠ JUGAR SUPERVIVENCIA</button>
     <ol id="supLista"></ol>
+    <button data-accion="coop">🤝 Cooperativo (2 jugadores)</button>
     <button data-accion="pase">🎟 Pase de temporada</button>
     <button data-accion="menu">VOLVER</button>
   </div></section>
@@ -397,6 +454,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
         <button data-accion="efectos" class="bEfectos"></button>
         <button data-accion="navidad" class="bNavidad"></button>
         <button data-accion="instalar" id="bInstalar" hidden>📲 Instalar la app</button>
+        <button data-accion="avisos" id="bAvisos" hidden></button>
       </div>
       <p class="ayuda" id="notaIos" hidden>En iPhone o iPad: pulsa Compartir y «Añadir a pantalla de inicio» para instalarla.</p>
       <h4>CONTROLES</h4>
@@ -1913,7 +1971,7 @@ function nuevaPartida(reto = null) {
     if (m.vel) J.vel *= m.vel;
     if (m.sinBombas) J.bombas = 0;
   } else J.reto = null;
-  J.modo = reto && reto.superv ? "superv" : ""; J.proxJefe = 75; J.nJefes = 0;
+  J.coop = !!(reto && reto.coop); J.modo = reto && reto.superv ? "superv" : ""; J.proxJefe = 75; J.nJefes = 0;
   limpiarEscena(); T = 0;
   cambiar("jugando");
   anunciar(J.reto ? `DESAFÍO: ${modReto().nombre.toUpperCase()}` : `¡BUENA SUERTE, ${perfil.piloto.toUpperCase()}!`);
@@ -1927,7 +1985,7 @@ function aplicarAspecto(skin) {
   J.drones += b.drones || 0; J.perfora += b.perfora || 0; J.critico += b.critico || 0; J.vampiro += b.vampiro || 0; J.revive = Math.min(1, J.revive + (b.revive || 0));
 }
 function guardarPartida() {
-  if (!J || J.vida <= 0) return;
+  if (!J || J.vida <= 0 || J.coop) return;
   const { d, ...datos } = J;
   escribir("gi_partida", { T, J: datos });
 }
@@ -2124,7 +2182,12 @@ function terminar() {
   if (!J.trampas && J.reto) {                       // el desafío diario no cuenta para récords ni para el ranking general
     ganados = premiar(J);
     if (J.oleada >= 2 && perfil.retoDia !== J.reto.dia && J.reto.dia === retoDelDia().dia) { perfil.retoDia = J.reto.dia; perfil.cristales += 50; ganados += 50; guardarPerfil(); }
-    enviarReto(J.puntos, J.oleada, J.reto.dia);
+    enviarReto(J.puntos, J.oleada, J.reto.dia, Math.max(5, Math.floor(T)));
+  } else if (!J.trampas && J.coop) {                  // cooperativo: bonus según los puntos del equipo; no cuenta para el ranking
+    ganados = premiar(J);
+    const bonus = Math.min(150, Math.floor((J.puntos + (coop?.socio?.puntos || 0)) / 400));
+    perfil.cristales += bonus; ganados += bonus; guardarPerfil();
+    coopEnviar(true); setTimeout(cerrarCoop, 1200);
   } else if (!J.trampas && J.modo === "superv") {      // Supervivencia: ranking propio por tiempo
     ganados = premiar(J);
     const seg = Math.floor(T);
@@ -2138,14 +2201,14 @@ function terminar() {
     escribir("gi_records", records);
     evento("puntos", J.puntos); evento("partidas");
     ganados = premiar(J);
-    enviarPuntuacion(J.puntos, J.oleada, J.nivel, J.dif);
+    enviarPuntuacion(J.puntos, J.oleada, J.nivel, J.dif, Math.max(5, Math.floor(T)));
   }
   if (!J.trampas) ultimaPartida = { puntos: J.puntos, oleada: J.oleada };
   const xpPase = J.trampas ? 0 : Math.min(400, Math.max(10, Math.floor(J.puntos / 250) + J.oleada * 4 + (J.reto ? 20 : 0)));
   if (xpPase) ganarXpPase(xpPase);
   $("bRetar").hidden = J.trampas || !online;
   const vsAmigo = retoAmigo && !J.trampas && !J.reto ? (J.puntos > retoAmigo.p ? ` · ⚔ ¡Has superado el reto de ${retoAmigo.n}!` : ` · ⚔ Reto de ${retoAmigo.n}: ${retoAmigo.p.toLocaleString("es-ES")}`) : "";
-  $("resumen").textContent = `${J.modo === "superv" ? "☠ Supervivencia " + tiempoTxt(T) + " · " : ""}${J.reto ? "📅 Desafío «" + modReto().nombre + "» · " : ""}${nuevo ? "🏆 ¡NUEVO RÉCORD! · " : ""}${J.puntos} puntos · Nivel ${J.nivel} · Oleada ${J.oleada} · Mejor combo ${J.mejorCombo} · ${J.trampas ? "Partida con trucos: no cuenta" : "+" + ganados + " 💎" + (J.coposRun ? ` · +${J.coposRun} ❄` : "")}${xpPase ? ` · +${xpPase} XP de pase` : ""}${vsAmigo}`;
+  $("resumen").textContent = `${J.coop ? "🤝 Cooperativo · equipo " + (J.puntos + (coop?.socio?.puntos || 0)).toLocaleString("es-ES") + " · " : ""}${J.modo === "superv" ? "☠ Supervivencia " + tiempoTxt(T) + " · " : ""}${J.reto ? "📅 Desafío «" + modReto().nombre + "» · " : ""}${nuevo ? "🏆 ¡NUEVO RÉCORD! · " : ""}${J.puntos} puntos · Nivel ${J.nivel} · Oleada ${J.oleada} · Mejor combo ${J.mejorCombo} · ${J.trampas ? "Partida con trucos: no cuenta" : "+" + ganados + " 💎" + (J.coposRun ? ` · +${J.coposRun} ❄` : "")}${xpPase ? ` · +${xpPase} XP de pase` : ""}${vsAmigo}`;
   $("records").replaceChildren(...records.map(r => {
     const li = document.createElement("li");
     li.textContent = `${String(r.piloto || "Piloto").slice(0, 14)}: ${Number(r.puntos) || 0} puntos (oleada ${Number(r.oleada) || 1})`;
@@ -2719,6 +2782,13 @@ function dibujar() {
     if (e.flash > 0) { ctx.globalAlpha = .65; disco(ctx, e.x, e.y, e.r * .9, "#fff"); ctx.globalAlpha = 1; }
     if (e.vida < e.vidaMax) barra(e.x - 20, e.y - e.r - 11, 40, 5, e.vida / e.vidaMax, "#55ff9a");
   }
+  if (J.coop && coop?.socio) {                       // nave del compañero (fantasma)
+    const so = coop.socio;
+    ctx.save(); ctx.globalAlpha = so.vivo ? .7 : .25; ctx.translate(so.x, so.y);
+    forma(ctx, [[0, -20], [16, 16], [0, 9], [-16, 16]], "#ffad65", "#fff1d6");
+    ctx.restore();
+    texto(so.nombre, so.x, so.y - 32, "#ffd0e8", 11);
+  }
   if (jefe) {
     const k = 1 + Math.sin(T * 3) * .03;
     ctx.save(); ctx.translate(jefe.x, jefe.y); ctx.scale(k, k);
@@ -2812,6 +2882,7 @@ function dibujarHUD() {
   texto("XP", 100, H - 18, "#c99aff", 11);
   $("bUlti").classList.toggle("listo", lleno);
 
+  if (J.coop) { const so = coop?.socio; texto(`🤝 EQUIPO ${(J.puntos + (so?.puntos || 0)).toLocaleString("es-ES")} · ${so ? so.nombre + (so.vivo ? " ❤" + so.vida : " 💀") : "esperando…"}`, W / 2, 124, "#ffd0e8", 13); }
   if (jefe) {
     texto(nombreJefe(jefe.tipo), W / 2, 80, "#ffd0e8", 14);
     barra(W * .18, 91, W * .64, 14, jefe.vida / jefe.vidaMax, "#ff405c");
@@ -3210,15 +3281,15 @@ async function detectarServidor() {
 }
 addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { if (cuentaId) guardarPartida(); subir(true); } else bajar(); });
 addEventListener("pagehide", () => subir(true));
-async function enviarPuntuacion(puntos, oleada, nivel, dif) {
+async function enviarPuntuacion(puntos, oleada, nivel, dif, duracion) {
   if (!online || !token || cuentaId === "invitado") return;
   await subir();
-  await api("puntuacion", "POST", { puntos, oleada, nivel, dif });
+  await api("puntuacion", "POST", { puntos, oleada, nivel, dif, duracion });
 }
-async function enviarReto(puntos, oleada, dia) {
+async function enviarReto(puntos, oleada, dia, duracion) {
   if (!online || !token || cuentaId === "invitado") return;
   await subir();
-  await api("reto", "POST", { dia, puntos, oleada });
+  await api("reto", "POST", { dia, puntos, oleada, duracion });
 }
 function filaTop(i, nombre, sub, valor, extra) {
   const li = document.createElement("li"), pos = document.createElement("span"), nom = document.createElement("span"), val = document.createElement("span"), s2 = document.createElement("small");
@@ -3267,6 +3338,7 @@ async function verJugador(nombre) {
   $("pjNombre").textContent = d.nombre;
   const t = tituloPorId(d.titulo);
   $("pjTitulo").replaceChildren();
+  if (d.clan) { const c = document.createElement("span"); c.className = "tit especial"; c.style.margin = "0 6px 0 0"; c.textContent = `🛡 ${d.clan.etiqueta} · ${d.clan.nombre}`; $("pjTitulo").append(c); }
   if (t) { const tg = document.createElement("span"); tg.className = "tit" + (t.id === "owner" ? " owner" : t.exclusivo ? " especial" : ""); tg.textContent = t.nombre; tg.style.margin = "0"; $("pjTitulo").append(tg); }
   try {
     const nave = NAVES.find(n => n.id === p.nave) || NAVES[0], skin = ASPECTOS.find(a => a.id === p.aspecto);
@@ -3363,6 +3435,134 @@ function reclamarReyes() {
   const skin = i === 2 && darAspecto("reymago");
   guardarPerfil(); SFX.premio(); toast(`👑 ${nombre}: +${gemas} 💎${skin ? " · ¡Aspecto Rey Mago!" : ""}`); pintarReyes();
 }
+/* ---------- Cooperativo (WebSocket) ---------- */
+let coop = null;
+function pintarCoop() {
+  const enSala = !!coop?.codigo;
+  $("coopAcciones").hidden = enSala; $("coopSala").hidden = !enSala;
+  if (enSala) {
+    $("coopCod").textContent = coop.codigo;
+    $("coopJug").replaceChildren(...coop.jugadores.map((n, i) => { const li = document.createElement("li"); li.textContent = (i === 0 ? "👑 " : "🚀 ") + n; return li; }));
+    $("bCoopEmpezar").hidden = !coop.anfitrion; $("bCoopEmpezar").disabled = coop.jugadores.length < 2;
+    $("coopEstado").textContent = coop.jugadores.length < 2 ? "Esperando a tu compañero…" : coop.anfitrion ? "¡Listos! Pulsa empezar." : "Esperando a que el anfitrión empiece…";
+  }
+}
+function coopEnviar(final = false) {
+  if (!coop?.ws || coop.ws.readyState !== 1 || !J) return;
+  coop.ws.send(JSON.stringify({ t: "estado", x: Math.round(J.x), y: Math.round(J.y), vida: Math.max(0, J.vida), puntos: J.puntos, oleada: J.oleada, vivo: !final && J.vida > 0 }));
+}
+function conectarCoop(primero) {
+  if (!online || !token || cuentaId === "invitado") { $("coopEstado").textContent = "Necesitas entrar con una cuenta y jugar desde la dirección web."; return; }
+  cerrarCoop(true);
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?t=${encodeURIComponent(token)}`);
+  coop = { ws, codigo: "", jugadores: [], anfitrion: false, socio: null, ultimo: 0 };
+  $("coopEstado").textContent = "Conectando…";
+  ws.onopen = () => primero(ws);
+  ws.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch { return; }
+    if (!coop || coop.ws !== ws) return;
+    if (m.t === "sala") { coop.codigo = m.codigo; coop.jugadores = m.jugadores; coop.anfitrion = m.jugadores[0] === nombreCuenta(); pintarCoop(); }
+    else if (m.t === "empezar") { coop.socio = null; nuevaPartida({ coop: true }); }
+    else if (m.t === "estado") coop.socio = { x: Math.max(0, Math.min(W, Number(m.x) || 0)), y: Math.max(0, Math.min(H, Number(m.y) || 0)), vida: m.vida | 0, puntos: Number(m.puntos) || 0, oleada: m.oleada | 0, vivo: !!m.vivo, nombre: String(m.nombre || "Compañero").slice(0, 14) };
+    else if (m.t === "companero_salio") { if (coop.socio) coop.socio.vivo = false; toast("Tu compañero ha salido de la sala."); }
+    else if (m.t === "error") $("coopEstado").textContent = m.m || "Error";
+  };
+  ws.onclose = () => { if (coop?.ws === ws) { coop = null; if (estado === "coop") { pintarCoop(); $("coopEstado").textContent = "Conexión cerrada."; } } };
+  ws.onerror = () => { $("coopEstado").textContent = "No se pudo conectar. Inténtalo de nuevo."; };
+}
+function cerrarCoop(silencio) { const c = coop; coop = null; try { c?.ws?.close(); } catch {} if (!silencio && estado === "coop") pintarCoop(); }
+function coopTick(ahora) { if (J?.coop && coop && ahora - coop.ultimo > 100) { coop.ultimo = ahora; coopEnviar(); } }
+
+/* ---------- Clanes ---------- */
+async function pintarClan() {
+  $("clanAviso").textContent = ""; $("clanMio").hidden = $("clanSin").hidden = true; $("clanLista").replaceChildren();
+  if (!online || !token || cuentaId === "invitado") { $("clanAviso").textContent = "Los clanes necesitan una cuenta y jugar desde la dirección web."; return; }
+  const [m, l] = await Promise.all([api("clan"), api("clanes")]);
+  if (estado !== "clan") return;
+  const mio = m.status === 200 ? m.datos.clan : null;
+  $("clanMio").hidden = !mio; $("clanSin").hidden = !!mio;
+  if (mio) {
+    $("clanTitulo").textContent = `[${mio.etiqueta}] ${mio.nombre}`;
+    $("clanMeta").textContent = `Meta semanal: ${mio.total.toLocaleString("es-ES")} / ${mio.meta.toLocaleString("es-ES")} puntos · termina en ${lapso(mio.fin - Date.now())}`;
+    $("clanBarra").style.width = Math.min(100, mio.total / mio.meta * 100) + "%";
+    $("bClanCobrar").disabled = mio.cobrado || mio.total < mio.meta;
+    $("bClanCobrar").textContent = mio.cobrado ? "PREMIO COBRADO" : mio.total < mio.meta ? "AÚN NO HABÉIS LLEGADO A LA META" : `COBRAR ${mio.premio} 💎`;
+    $("clanMiembros").replaceChildren(...mio.miembros.map((x, i) => {
+      const li = filaTop(i, x.nombre, x.rol === "lider" ? "líder" : "miembro", x.puntos);
+      if (mio.rol === "lider" && x.rol !== "lider") { const b = document.createElement("button"); b.textContent = "✖"; b.title = "Expulsar"; b.onclick = () => accionClan("expulsar", { nombre: x.nombre }); li.append(b); }
+      return li;
+    }));
+  }
+  if (l.status === 200) $("clanLista").replaceChildren(...l.datos.clanes.map((c, i) => {
+    const li = filaTop(i, `[${c.etiqueta}] ${c.nombre}`, `${c.miembros}/${l.datos.max} miembros`, c.puntos);
+    if (!mio && c.miembros < l.datos.max) { const b = document.createElement("button"); b.textContent = "Unirme"; b.onclick = () => accionClan("unirse", { nombre: c.nombre }); li.append(b); }
+    return li;
+  }));
+}
+async function accionClan(que, cuerpo = {}) {
+  const r = await api("clan/" + que, "POST", cuerpo);
+  if (r.status === 200 && que === "cobrar") { perfil.cristales += r.datos.gemas; guardarPerfil(); SFX.premio(); toast(`🛡 Premio de clan: +${r.datos.gemas} 💎`); }
+  else if (r.status >= 400) $("clanAviso").textContent = r.datos.error || "No se pudo completar.";
+  await pintarClan();
+  if (r.status >= 400) $("clanAviso").textContent = r.datos.error || "No se pudo completar.";
+}
+
+/* ---------- Chat ---------- */
+let chatUlt = 0, chatReloj = 0;
+const EMOTES = ["😀", "🔥", "👏", "💀", "🚀", "😂"];
+async function cargarChat(inicial) {
+  if (estado !== "chat") { clearInterval(chatReloj); chatReloj = 0; return; }
+  const r = await api("chat?desde=" + (inicial ? 0 : chatUlt));
+  if (estado !== "chat" || r.status !== 200) return;
+  const log = $("chatLog"), abajo = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  if (inicial) log.replaceChildren();
+  for (const m of r.datos.mensajes) {
+    chatUlt = Math.max(chatUlt, m.id);
+    const p = document.createElement("p"), b = document.createElement("b");
+    b.textContent = m.nombre; b.style.color = hslHex([...m.nombre].reduce((a, c) => a + c.charCodeAt(0) * 7, 0) % 360, .8, .7);
+    p.append(b, m.texto); log.append(p);
+  }
+  if (inicial || abajo) log.scrollTop = log.scrollHeight;
+}
+function abrirChat() {
+  cambiar("chat"); chatUlt = 0; $("chatAviso").textContent = ""; $("chatLog").replaceChildren();
+  if (!online || !token || cuentaId === "invitado") { $("chatAviso").textContent = "El chat necesita una cuenta y jugar desde la dirección web."; return; }
+  cargarChat(true); clearInterval(chatReloj); chatReloj = setInterval(cargarChat, 4000);
+}
+async function enviarChat(texto) {
+  texto = (texto ?? $("chatTexto").value).trim();
+  if (!texto) return;
+  const r = await api("chat", "POST", { texto });
+  if (r.status === 201) { if (texto === $("chatTexto").value.trim()) $("chatTexto").value = ""; $("chatAviso").textContent = ""; cargarChat(); }
+  else $("chatAviso").textContent = r.datos.error || "No se pudo enviar.";
+}
+$("chatEmotes").replaceChildren(...EMOTES.map(e => { const b = document.createElement("button"); b.textContent = e; b.onclick = () => enviarChat(e); return b; }));
+$("chatTexto").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); enviarChat(); } });
+
+/* ---------- Avisos push ---------- */
+const b64 = s => Uint8Array.from(atob((s + "=".repeat((4 - s.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+async function estadoAvisos() {
+  const b = $("bAvisos"); b.hidden = true;
+  if (!online || !token || cuentaId === "invitado" || !("serviceWorker" in navigator) || !("PushManager" in window) || !/^https:$/.test(location.protocol)) return;
+  const k = await api("push/clave"); if (k.status !== 200 || !k.datos.clave) return;
+  const reg = await navigator.serviceWorker.getRegistration(); if (!reg) return;
+  const sub = await reg.pushManager.getSubscription();
+  b.hidden = false; b.textContent = sub ? "🔔 Avisos: sí" : "🔔 Avisos: no"; b.dataset.clave = k.datos.clave;
+}
+async function alternarAvisos() {
+  const b = $("bAvisos"), reg = await navigator.serviceWorker.getRegistration(); if (!reg) return;
+  const sub = await reg.pushManager.getSubscription();
+  try {
+    if (sub) { await api("push/baja", "POST", { endpoint: sub.endpoint }); await sub.unsubscribe(); toast("🔕 Avisos desactivados"); }
+    else {
+      if ((await Notification.requestPermission()) !== "granted") return toast("Permiso de notificaciones denegado");
+      const nueva = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(b.dataset.clave) });
+      const r = await api("push/suscribir", "POST", { suscripcion: nueva.toJSON() });
+      toast(r.status === 201 ? "🔔 Avisos activados" : "No se pudieron activar los avisos");
+    }
+  } catch { toast("No se pudieron cambiar los avisos"); }
+  estadoAvisos();
+}
 let rkTipo = "temporada";
 async function cargarRanking(tipo = rkTipo) {
   rkTipo = tipo;
@@ -3382,6 +3582,7 @@ async function cargarRanking(tipo = rkTipo) {
     li.className = (String(f.nombre).toLowerCase() === yo ? "yo " : "") + (i < 3 ? "top" : ""); li.dataset.nombre = f.nombre; li.title = "Ver perfil"; li.onclick = () => verJugador(f.nombre);
     pos.className = "pos"; pos.textContent = medallas[i] || i + 1;
     nom.className = "nom"; nom.textContent = f.nombre;
+    if (f.clan) { const c = document.createElement("span"); c.className = "tit especial"; c.style.cssText = "margin:0 6px 0 0"; c.textContent = f.clan; nom.prepend(c); }
     const tf = tituloPorId(f.titulo);
     if (tf) { const tg = document.createElement("span"); tg.className = "tit" + (tf.id === "owner" ? " owner" : tf.exclusivo ? " especial" : ""); tg.textContent = tf.nombre; nom.append(tg); }
     sub.textContent = tipo === "oleada" ? `${Number(f.puntos).toLocaleString("es-ES")} puntos · nivel ${f.nivel}` : `oleada ${f.oleada} · nivel ${f.nivel} · ${f.dif}`;
@@ -3629,7 +3830,16 @@ const ACCIONES = {
   ulti: () => estado === "jugando" && usarUlti(),
   azar: combinacionAlAzar,
   conjuntoNavidad,
-  ajustes: () => cambiar("ajustes"),
+  ajustes: () => { cambiar("ajustes"); estadoAvisos(); },
+  avisos: alternarAvisos,
+  clan: () => { cambiar("clan"); pintarClan(); }, clanCrear: () => accionClan("crear", { nombre: $("clanNombre").value, etiqueta: $("clanEtiq").value }),
+  clanSalir: () => accionClan("salir"), clanCobrar: () => accionClan("cobrar"),
+  chat: abrirChat, chatEnviar: () => enviarChat(),
+  coop: () => { cambiar("coop"); cerrarCoop(true); pintarCoop(); $("coopEstado").textContent = ""; },
+  coopCrear: () => conectarCoop(ws => ws.send(JSON.stringify({ t: "crear" }))),
+  coopUnir: () => { const c = $("coopCodigo").value.trim().toUpperCase(); if (c.length === 4) conectarCoop(ws => ws.send(JSON.stringify({ t: "unir", codigo: c }))); },
+  coopEmpezar: () => coop?.ws?.send(JSON.stringify({ t: "empezar" })),
+  coopSalir: () => { cerrarCoop(true); cambiar("reto"); pintarReto(); },
   ranking: () => { cambiar("ranking"); cargarRanking(); },
   reto: () => { cambiar("reto"); pintarReto(); },
   jugarReto, jugarSuperv, reyes: reclamarReyes,
@@ -3730,7 +3940,7 @@ function bucle(ahora) {
   const dt = Math.min(.033, Math.max(0, (ahora - anterior) / 1000));
   anterior = ahora;
   const lento = camaraLenta > 0 && estado === "jugando" ? .35 : 1;
-  if (estado === "jugando") { camaraLenta = Math.max(0, camaraLenta - dt); actualizar(dt * lento); musica(ahora); }
+  if (estado === "jugando") { camaraLenta = Math.max(0, camaraLenta - dt); actualizar(dt * lento); musica(ahora); coopTick(ahora); }
   efectos(dt * lento);
   if (estado === "hangar") vistaPrevia(dt);
   if (estado === "menu") dibujarHub(dt);

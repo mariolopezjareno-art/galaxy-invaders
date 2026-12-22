@@ -5,6 +5,8 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { WebSocketServer } = require('ws');
+let webpush = null; try { webpush = require('web-push'); } catch { /* avisos push desactivados */ }
 
 const PORT = Number(process.env.PORT) || 3000;
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'data', 'galaxy.db');
@@ -51,6 +53,8 @@ async function abrirDB() {
 }
 // Identificadores de títulos que puede elegir un jugador (los nombres y requisitos viven en el juego). 'owner' es exclusivo: solo con permiso del admin.
 const TITULOS_VALIDOS = new Set(['recluta', 'primerVuelo', 'cazador', 'exterminador', 'azote', 'matajefes', 'rompedioses', 'imparable', 'maestroCombo', 'veterano', 'leyenda', 'mito', 'santa', 'heroeNavidad', 'coleccionista', 'owner', 'campeon', 'fundador', 'pase', 'verdugo0', 'verdugo1', 'verdugo2', 'verdugo3', 'verdugo4', 'verdugo5']);
+// Anti-trampas: el servidor no puede reproducir la partida, pero rechaza ritmos imposibles (puntos por segundo y oleadas por segundo).
+const ritmoPlausible = (puntos, oleada, duracion) => puntos <= duracion * 400 + 3000 && oleada <= 3 + duracion / 4;
 const FUNDADORES = 50;                                        // los 50 primeros jugadores registrados reciben el título Fundador
 const PREMIOS_TEMPORADA = [300, 200, 100];                    // gemas para el top 3 de cada temporada
 const SEMANA = 7 * 864e5, EPOCA = Date.UTC(2026, 0, 5);      // las temporadas duran una semana y empiezan el lunes a las 00:00 UTC
@@ -89,6 +93,38 @@ const Q = {
   topTemp: 'SELECT usuario_id, MAX(puntos) AS m FROM partidas WHERE fecha >= ? AND fecha < ? GROUP BY usuario_id ORDER BY m DESC, MIN(fecha) ASC LIMIT 3',
   darPremio: 'INSERT INTO premios (usuario_id, temporada, puesto, gemas, cobrado) VALUES (?, ?, ?, ?, 0) ON CONFLICT DO NOTHING',
   cobrarPremios: 'UPDATE premios SET cobrado = 1 WHERE usuario_id = ? AND cobrado = 0 RETURNING temporada, puesto, gemas',
+  clanPorNombre: 'SELECT * FROM clanes WHERE LOWER(nombre) = LOWER(?)',
+  crearClan: 'INSERT INTO clanes (nombre, etiqueta, creado) VALUES (?, ?, ?)',
+  clanDe: 'SELECT c.id, c.nombre, c.etiqueta, m.rol FROM miembros m JOIN clanes c ON c.id = m.clan_id WHERE m.usuario_id = ?',
+  ponerMiembro: 'INSERT INTO miembros (usuario_id, clan_id, rol, desde) VALUES (?, ?, ?, ?)',
+  quitarMiembro: 'DELETE FROM miembros WHERE usuario_id = ?',
+  ascender: 'UPDATE miembros SET rol = ? WHERE usuario_id = ?',
+  contarMiembros: 'SELECT COUNT(*) AS n FROM miembros WHERE clan_id = ?',
+  borrarClan: 'DELETE FROM clanes WHERE id = ?',
+  miembrosDe: 'SELECT u.id, u.nombre, m.rol, COALESCE(b.m, 0) AS puntos FROM miembros m JOIN usuarios u ON u.id = m.usuario_id LEFT JOIN (SELECT usuario_id, MAX(puntos) AS m FROM partidas WHERE fecha >= ? AND fecha < ? GROUP BY usuario_id) b ON b.usuario_id = u.id WHERE m.clan_id = ? ORDER BY puntos DESC, m.desde ASC',
+  rankingClanes: 'SELECT c.id, c.nombre, c.etiqueta, COUNT(m.usuario_id) AS miembros, COALESCE(SUM(b.m), 0) AS puntos FROM clanes c JOIN miembros m ON m.clan_id = c.id LEFT JOIN (SELECT usuario_id, MAX(puntos) AS m FROM partidas WHERE fecha >= ? AND fecha < ? GROUP BY usuario_id) b ON b.usuario_id = m.usuario_id GROUP BY c.id, c.nombre, c.etiqueta ORDER BY puntos DESC, c.id ASC LIMIT 30',
+  etiquetasClan: 'SELECT u.nombre, c.etiqueta FROM miembros m JOIN clanes c ON c.id = m.clan_id JOIN usuarios u ON u.id = m.usuario_id',
+  cobroClan: 'INSERT INTO clan_cobros (usuario_id, semana) VALUES (?, ?) ON CONFLICT DO NOTHING RETURNING usuario_id',
+  crearMensaje: 'INSERT INTO mensajes (usuario_id, texto, fecha) VALUES (?, ?, ?)',
+  chatDesde: 'SELECT m.id, u.nombre, m.texto, m.fecha FROM mensajes m JOIN usuarios u ON u.id = m.usuario_id WHERE m.id > ? ORDER BY m.id DESC LIMIT 50',
+  podarChat: 'DELETE FROM mensajes WHERE id < (SELECT MAX(id) FROM mensajes) - 300',
+  borrarMensaje: 'DELETE FROM mensajes WHERE id = ?',
+  silencioDe: 'SELECT hasta FROM silencios WHERE usuario_id = ?',
+  ponerSilencio: 'INSERT INTO silencios (usuario_id, hasta) VALUES (?, ?) ON CONFLICT (usuario_id) DO UPDATE SET hasta = excluded.hasta',
+  statUsuarios: 'SELECT COUNT(*) AS n FROM usuarios WHERE creado >= ?',
+  statActivos: 'SELECT COUNT(*) AS n FROM usuarios WHERE ultimo >= ?',
+  statPartidas: 'SELECT COUNT(*) AS n FROM partidas WHERE fecha >= ?',
+  statClanes: 'SELECT COUNT(*) AS n FROM clanes',
+  statMensajes: 'SELECT COUNT(*) AS n FROM mensajes',
+  listaJugadores: 'SELECT u.id, u.nombre, u.creado, u.ultimo, (SELECT COUNT(*) FROM partidas p WHERE p.usuario_id = u.id) AS partidas, (SELECT MAX(puntos) FROM partidas p WHERE p.usuario_id = u.id) AS mejor FROM usuarios u WHERE LOWER(u.nombre) LIKE LOWER(?) ORDER BY u.ultimo DESC LIMIT 50',
+  chatAdmin: 'SELECT m.id, u.nombre, m.texto, m.fecha FROM mensajes m JOIN usuarios u ON u.id = m.usuario_id ORDER BY m.id DESC LIMIT 100',
+  clanesAdmin: 'SELECT c.id, c.nombre, c.etiqueta, (SELECT COUNT(*) FROM miembros m WHERE m.clan_id = c.id) AS miembros FROM clanes c ORDER BY c.id DESC LIMIT 100',
+  resetClave: 'UPDATE usuarios SET sal = ?, hash = ? WHERE id = ?',
+  sesionesDe: 'DELETE FROM sesiones WHERE usuario_id = ?',
+  ponerSuscripcion: 'INSERT INTO suscripciones (endpoint, usuario_id, datos) VALUES (?, ?, ?) ON CONFLICT (endpoint) DO UPDATE SET usuario_id = excluded.usuario_id, datos = excluded.datos',
+  borrarSuscripcion: 'DELETE FROM suscripciones WHERE endpoint = ?',
+  suscripciones: 'SELECT endpoint, datos FROM suscripciones LIMIT 1000',
+  cobroHecho: 'SELECT 1 AS x FROM clan_cobros WHERE usuario_id = ? AND semana = ?',
   ponerSuperv: `INSERT INTO supervivencia (usuario_id, segundos, oleada, puntos) VALUES (?, ?, ?, ?) ON CONFLICT (usuario_id) DO UPDATE SET segundos = excluded.segundos, oleada = excluded.oleada, puntos = excluded.puntos`,
   miSuperv: 'SELECT segundos, oleada, puntos FROM supervivencia WHERE usuario_id = ?',
   topSuperv: 'SELECT u.nombre, s.segundos, s.oleada, s.puntos FROM supervivencia s JOIN usuarios u ON u.id = s.usuario_id ORDER BY s.segundos DESC, s.puntos DESC LIMIT 20',
@@ -153,7 +189,7 @@ function responder(res, estado, datos, extra = {}) {
 }
 const CABECERAS = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 };
 async function usuarioDe(req) {
   const m = /^Bearer ([\w-]{20,80})$/.exec(req.headers.authorization || '');
@@ -198,6 +234,16 @@ const colorHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : n
 const idCorto = v => typeof v === 'string' && /^[A-Za-z0-9_]{1,24}$/.test(v) ? v : '';
 const nat = (v, max = 1e9) => Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0;
 
+/* ---------- Moderación básica (chat y nombres de clan) ---------- */
+const PROHIBIDAS = ['puta', 'puto', 'mierda', 'cabron', 'gilipollas', 'imbecil', 'idiota', 'zorra', 'nazi', 'hijoputa', 'pendejo', 'maricon', 'negrata', 'retrasado', 'subnormal', 'violar', 'suicid', 'fuck', 'shit', 'bitch', 'nigger', 'nigga', 'faggot', 'cunt', 'whore'];
+const limpio = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const textoPermitido = t => !PROHIBIDAS.some(p => limpio(t).includes(p)) && !/https?:|www\.|\.(com|net|org|es|io|gg|xyz|ly)\b|@|\d{6,}/i.test(t.replace(/\s/g, ''));
+const NOMBRE_CLAN = /^[\p{L}\p{N}][\p{L}\p{N} _-]{1,18}[\p{L}\p{N}]$/u, ETIQUETA_CLAN = /^[A-Z0-9]{2,4}$/;
+const META_CLAN = n => 10000 * Math.max(1, Math.min(n, 5)), PREMIO_CLAN = 200, MAX_CLAN = 20;
+const NOMBRES_RETO = ['Cristal', 'Enjambre', 'Blindados', 'Sin bombas', 'Sin escudo', 'Golpe doble', 'Nave pesada', 'Enemigos veloces'];
+const PUSH_OK = !!(webpush && process.env.VAPID_PUBLIC && process.env.VAPID_PRIVATE);
+if (PUSH_OK) webpush.setVapidDetails(process.env.VAPID_CONTACTO || 'https://galaxy-invaders.onrender.com', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+
 /* ---------- API ---------- */
 async function api(req, res, ruta, url) {
   const ip = ipDe(req);
@@ -241,6 +287,8 @@ async function api(req, res, ruta, url) {
       const p = { owner: Number(t.owner) === 1, concedidos: [...(conc.get(String(t.uid)) || []), ...(Number(t.uid) <= FUNDADORES ? ['fundador'] : [])] };
       f.titulo = t.titulo && tituloValido(p, t.titulo) ? t.titulo : (p.owner ? 'owner' : null);
     }
+    const et = new Map((await db.all(Q.etiquetasClan)).map(x => [String(x.nombre).toLowerCase(), x.etiqueta]));
+    for (const f of filas) f.clan = et.get(String(f.nombre).toLowerCase()) || null;
     let yo = null;
     try {
       const u = await usuarioDe(req);
@@ -255,10 +303,10 @@ async function api(req, res, ruta, url) {
     const nombre = String(url.searchParams.get('nombre') || '').slice(0, 30), j = await db.get(Q.jugadorPublico, [nombre]);
     if (!j) throw new Err(404, 'No existe ese jugador.');
     let p = {}; try { p = JSON.parse(j.perfil || '{}') || {}; } catch { p = {}; }
-    const perm = await titulosPermitidos(j.id), r = await db.get(Q.resumenJugador, [j.id]), col = {};
+    const perm = await titulosPermitidos(j.id), r = await db.get(Q.resumenJugador, [j.id]), col = {}, cl = await db.get(Q.clanDe, [j.id]);
     for (const k of ['casco', 'detalle', 'cabina', 'fuego', 'laser', 'escudo']) { const c = colorHex(p.colores?.[k]); if (c) col[k] = c; }
     const titulo = perm.elegido && tituloValido(perm, perm.elegido) ? perm.elegido : (perm.owner ? 'owner' : null);
-    return responder(res, 200, { nombre: j.nombre, desde: Number(j.creado), titulo, owner: perm.owner, especiales: perm.concedidos,
+    return responder(res, 200, { nombre: j.nombre, desde: Number(j.creado), titulo, owner: perm.owner, especiales: perm.concedidos, clan: cl ? { nombre: cl.nombre, etiqueta: cl.etiqueta } : null,
       mejorPuntos: nat(r.puntos), mejorOleada: nat(r.oleada), partidas: nat(r.partidas),
       perfil: { nave: idCorto(p.nave), aspecto: idCorto(p.aspecto), patron: idCorto(p.equipo?.patron), colores: col, bajas: nat(p.bajas), jefes: nat(p.jefes), mejorCombo: nat(p.mejorCombo, 1e6), logros: Array.isArray(p.logros) ? Math.min(50, p.logros.length) : 0 } },
       { 'Cache-Control': 'public, max-age=10' });
@@ -279,6 +327,97 @@ async function api(req, res, ruta, url) {
     if (id !== null && !tituloValido(await titulosPermitidos(u.id), id)) throw new Err(403, 'Ese título es exclusivo: no lo tienes.');
     await db.run(Q.ponerTitulo, [u.id, id]);
     return responder(res, 200, { ok: true, titulo: id });
+  }
+
+  if (req.method === 'GET' && ruta === 'clanes') {
+    const T = temporadaDe(), filas = await db.all(Q.rankingClanes, [T.ini, T.fin]);
+    return responder(res, 200, { clanes: filas.map(c => ({ nombre: c.nombre, etiqueta: c.etiqueta, miembros: Number(c.miembros), puntos: Number(c.puntos) })), max: MAX_CLAN, fin: T.fin }, { 'Cache-Control': 'public, max-age=10' });
+  }
+  if (ruta.startsWith('clan')) {                                       // clanes: se suman los mejores puntos semanales de cada miembro
+    const u = await usuarioDe(req), T = temporadaDe(), mio = await db.get(Q.clanDe, [u.id]);
+    if (req.method === 'GET' && ruta === 'clan') {
+      if (!mio) return responder(res, 200, { clan: null });
+      const ms = await db.all(Q.miembrosDe, [T.ini, T.fin, mio.id]), total = ms.reduce((a, m) => a + Number(m.puntos), 0);
+      const cobrado = !!(await db.get(Q.cobroHecho, [u.id, T.n]));
+      return responder(res, 200, { clan: { nombre: mio.nombre, etiqueta: mio.etiqueta, rol: mio.rol, total, meta: META_CLAN(ms.length), premio: PREMIO_CLAN, cobrado, fin: T.fin, miembros: ms.map(m => ({ nombre: m.nombre, rol: m.rol, puntos: Number(m.puntos) })) } });
+    }
+    if (req.method !== 'POST') throw new Err(405, 'Método no permitido');
+    const b = await leerCuerpo(req, 1024);
+    if (!limite('clan:' + u.id, 20, 60 * 1000)) throw new Err(429, 'Demasiadas acciones. Espera un poco.');
+    if (ruta === 'clan/crear') {
+      if (mio) throw new Err(409, 'Ya estás en un clan.');
+      const nombre = String(b.nombre ?? '').trim().replace(/\s+/g, ' '), etiqueta = String(b.etiqueta ?? '').trim().toUpperCase();
+      if (!NOMBRE_CLAN.test(nombre) || !ETIQUETA_CLAN.test(etiqueta)) throw new Err(400, 'El clan necesita un nombre de 3 a 20 caracteres y una etiqueta de 2 a 4 letras o números.');
+      if (!textoPermitido(nombre) || !textoPermitido(etiqueta)) throw new Err(422, 'Ese nombre no está permitido.');
+      let id; try { id = await db.insert(Q.crearClan, [nombre, etiqueta, Date.now()]); } catch { throw new Err(409, 'Ya existe un clan con ese nombre.'); }
+      await db.run(Q.ponerMiembro, [u.id, id, 'lider', Date.now()]);
+      return responder(res, 201, { ok: true });
+    }
+    if (ruta === 'clan/unirse') {
+      if (mio) throw new Err(409, 'Ya estás en un clan.');
+      const c = await db.get(Q.clanPorNombre, [String(b.nombre ?? '').trim()]);
+      if (!c) throw new Err(404, 'No existe ese clan.');
+      if (Number((await db.get(Q.contarMiembros, [c.id])).n) >= MAX_CLAN) throw new Err(409, 'El clan está completo.');
+      await db.run(Q.ponerMiembro, [u.id, c.id, 'miembro', Date.now()]);
+      return responder(res, 200, { ok: true });
+    }
+    if (!mio) throw new Err(409, 'No estás en ningún clan.');
+    if (ruta === 'clan/salir') {
+      await db.run(Q.quitarMiembro, [u.id]);
+      const resto = await db.all(Q.miembrosDe, [T.ini, T.fin, mio.id]);
+      if (!resto.length) await db.run(Q.borrarClan, [mio.id]);
+      else if (mio.rol === 'lider') await db.run(Q.ascender, ['lider', resto[0].id]);
+      return responder(res, 200, { ok: true });
+    }
+    if (ruta === 'clan/expulsar') {
+      if (mio.rol !== 'lider') throw new Err(403, 'Solo el líder puede expulsar.');
+      const ms = await db.all(Q.miembrosDe, [T.ini, T.fin, mio.id]), x = ms.find(m => m.nombre.toLowerCase() === String(b.nombre ?? '').toLowerCase());
+      if (!x || String(x.id) === String(u.id)) throw new Err(404, 'Ese jugador no está en tu clan.');
+      await db.run(Q.quitarMiembro, [x.id]);
+      return responder(res, 200, { ok: true });
+    }
+    if (ruta === 'clan/cobrar') {
+      const ms = await db.all(Q.miembrosDe, [T.ini, T.fin, mio.id]), total = ms.reduce((a, m) => a + Number(m.puntos), 0);
+      if (total < META_CLAN(ms.length)) throw new Err(403, 'Vuestro clan aún no ha llegado a la meta de la semana.');
+      const filas = await db.all(Q.cobroClan, [u.id, T.n]);
+      if (!filas.length) throw new Err(409, 'Ya has cobrado el premio de esta semana.');
+      return responder(res, 200, { ok: true, gemas: PREMIO_CLAN });
+    }
+    throw new Err(404, 'No encontrado');
+  }
+
+  if (ruta === 'chat') {                                               // chat global moderado: filtro de palabras, sin enlaces ni datos de contacto, límite de ritmo
+    const u = await usuarioDe(req);
+    if (req.method === 'GET') {
+      const desde = Math.max(0, Number(url.searchParams.get('desde')) || 0), filas = (await db.all(Q.chatDesde, [desde])).reverse();
+      return responder(res, 200, { mensajes: filas.map(m => ({ id: Number(m.id), nombre: m.nombre, texto: m.texto, fecha: Number(m.fecha) })) });
+    }
+    if (req.method === 'POST') {
+      const b = await leerCuerpo(req, 1024), texto = String(b.texto ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!texto || texto.length > 100) throw new Err(400, 'El mensaje debe tener entre 1 y 100 caracteres.');
+      const sil = await db.get(Q.silencioDe, [u.id]);
+      if (sil && Number(sil.hasta) > Date.now()) throw new Err(403, 'Estás silenciado en el chat.');
+      if (!limite('chat2:' + u.id, 1, 2000) || !limite('chat:' + u.id, 20, 60 * 1000)) throw new Err(429, 'Escribes demasiado rápido.');
+      if (!textoPermitido(texto)) throw new Err(422, 'Mensaje no permitido: sin insultos, enlaces ni datos de contacto.');
+      const id = await db.insert(Q.crearMensaje, [u.id, texto, Date.now()]);
+      if (Math.random() < .1) await db.run(Q.podarChat).catch(() => {});
+      return responder(res, 201, { ok: true, id: Number(id) });
+    }
+  }
+
+  if (ruta === 'push/clave' && req.method === 'GET') return responder(res, 200, { clave: PUSH_OK ? process.env.VAPID_PUBLIC : null });
+  if (ruta === 'push/suscribir' && req.method === 'POST') {
+    if (!PUSH_OK) throw new Err(501, 'Los avisos no están activados en este servidor.');
+    const u = await usuarioDe(req), b = await leerCuerpo(req, 4096), sub = b.suscripcion;
+    if (!limite('push:' + u.id, 10, 3600 * 1000)) throw new Err(429, 'Demasiados intentos.');
+    if (typeof sub?.endpoint !== 'string' || !/^https:\/\//.test(sub.endpoint) || sub.endpoint.length > 600 || typeof sub.keys?.p256dh !== 'string' || typeof sub.keys?.auth !== 'string') throw new Err(400, 'Suscripción no válida.');
+    await db.run(Q.ponerSuscripcion, [sub.endpoint, u.id, JSON.stringify({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh.slice(0, 200), auth: sub.keys.auth.slice(0, 100) } })]);
+    return responder(res, 201, { ok: true });
+  }
+  if (ruta === 'push/baja' && req.method === 'POST') {
+    const u = await usuarioDe(req), b = await leerCuerpo(req, 1024);
+    if (typeof b.endpoint === 'string') await db.run(Q.borrarSuscripcion, [b.endpoint]);
+    return responder(res, 200, { ok: true, u: !!u });
   }
 
   if (req.method === 'POST' && ruta === 'premios/cobrar') {          // cobra los premios de temporada pendientes (se marcan cobrados a la vez)
@@ -318,7 +457,8 @@ async function api(req, res, ruta, url) {
       const u = await usuarioDe(req), b = await leerCuerpo(req, 1024), ent = (v, a, z) => Number.isInteger(v) && v >= a && v <= z;
       if (b.dia !== hoy) throw new Err(409, 'El desafío de ese día ya ha terminado.');
       if (!ent(b.puntos, 0, 3_000_000) || !ent(b.oleada, 1, 300)) throw new Err(400, 'Resultado no válido.');
-      if (b.puntos > b.oleada * 60000 * 3 + 5000) throw new Err(422, 'Puntuación no plausible.');
+      if (!ent(b.duracion, 5, 21600)) throw new Err(400, 'Recarga la página para tener la última versión del juego.');
+      if (b.puntos > b.oleada * 60000 * 3 + 5000 || !ritmoPlausible(b.puntos / 3, b.oleada, b.duracion)) throw new Err(422, 'Puntuación no plausible.');
       if (!limite('reto:' + u.id, 10, 10 * 60 * 1000)) throw new Err(429, 'Demasiado pronto.');
       const m = await db.get(Q.miReto, [u.id, hoy]);
       if (!m || b.puntos > m.puntos) await db.run(Q.ponerReto, [u.id, hoy, b.puntos, b.oleada]);
@@ -347,7 +487,8 @@ async function api(req, res, ruta, url) {
     const u = await usuarioDe(req), b = await leerCuerpo(req, 2048);
     const ent = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
     if (!ent(b.puntos, 0, 2_000_000) || !ent(b.oleada, 1, 300) || !ent(b.nivel, 1, 200) || !['facil', 'normal', 'dificil'].includes(b.dif)) throw new Err(400, 'Puntuación no válida.');
-    if (b.puntos > b.oleada * 60000 + 5000) throw new Err(422, 'Puntuación no plausible.');
+    if (!ent(b.duracion, 5, 21600)) throw new Err(400, 'Recarga la página para tener la última versión del juego.');
+    if (b.puntos > b.oleada * 60000 + 5000 || !ritmoPlausible(b.puntos, b.oleada, b.duracion)) throw new Err(422, 'Puntuación no plausible.');
     const ultima = (await db.get(Q.ultimaPartida, [u.id])).f || 0;
     if (Date.now() - ultima < 15000) throw new Err(429, 'Demasiado pronto desde tu última partida.');
     await db.run(Q.crearPartida, [u.id, b.puntos, b.oleada, b.nivel, b.dif, Date.now()]);
@@ -360,8 +501,10 @@ async function api(req, res, ruta, url) {
   }
 
   if (ruta.startsWith('admin/')) {                         // solo con ADMIN_KEY y cabecera x-admin-key
-    if (!limite('adm:' + ip, 30, 10 * 60 * 1000)) throw new Err(429, 'Demasiados intentos. Espera unos minutos.');
-    if (!(await adminValido(req))) throw new Err(403, 'No autorizado');
+    if (!(await adminValido(req))) {                       // el límite cuenta solo los intentos fallidos
+      if (!limite('adm:' + ip, 20, 10 * 60 * 1000)) throw new Err(429, 'Demasiados intentos. Espera unos minutos.');
+      throw new Err(403, 'No autorizado');
+    }
     if (req.method === 'POST' && ruta === 'admin/verificar') return responder(res, 200, { ok: true });
     if (req.method === 'POST' && ruta === 'admin/owner') {                         // da o quita el título exclusivo Owner a un jugador
       const b = await leerCuerpo(req, 512), u = await db.get(Q.usuarioPorNombre, [String(b.nombre ?? '').trim()]);
@@ -389,6 +532,35 @@ async function api(req, res, ruta, url) {
       res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="galaxy.db"', 'Cache-Control': 'no-store', ...CABECERAS });
       return res.end(datos);
     }
+    if (req.method === 'GET' && ruta === 'admin/stats') {
+      const dia = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()), n = async (q, p = []) => Number((await db.get(q, p)).n);
+      return responder(res, 200, { jugadores: await n(Q.jugadores), nuevosHoy: await n(Q.statUsuarios, [dia]), activos24h: await n(Q.statActivos, [Date.now() - 864e5]),
+        partidasHoy: await n(Q.statPartidas, [dia]), partidasSemana: await n(Q.statPartidas, [temporadaDe().ini]), clanes: await n(Q.statClanes), mensajes: await n(Q.statMensajes),
+        salasCoop: salas.size, avisos: PUSH_OK, temporada: temporadaDe().n + 1, db: db.tipo });
+    }
+    if (req.method === 'GET' && ruta === 'admin/jugadores') {
+      const q = String(url.searchParams.get('q') || '').replace(/[%_\\]/g, '').slice(0, 14), filas = await db.all(Q.listaJugadores, ['%' + q + '%']);
+      const owners = new Set((await db.all(Q.titulosVisibles)).filter(t => Number(t.owner) === 1).map(t => t.nombre.toLowerCase()));
+      return responder(res, 200, { jugadores: filas.map(j => ({ nombre: j.nombre, creado: Number(j.creado), ultimo: Number(j.ultimo), partidas: Number(j.partidas), mejor: Number(j.mejor) || 0, owner: owners.has(j.nombre.toLowerCase()) })) });
+    }
+    if (req.method === 'POST' && ruta === 'admin/reset') {                          // nueva contraseña elegida por el admin; cierra las sesiones abiertas
+      const b = await leerCuerpo(req, 512), u = await db.get(Q.usuarioPorNombre, [String(b.nombre ?? '').trim()]), nueva = String(b.nueva ?? '');
+      if (!u) throw new Err(404, 'No existe ese jugador.');
+      if (nueva.length < 4 || nueva.length > 100) throw new Err(400, 'La contraseña necesita entre 4 y 100 caracteres.');
+      const sal = crypto.randomBytes(16).toString('base64');
+      await db.run(Q.resetClave, [sal, await scrypt(nueva, sal), u.id]); await db.run(Q.sesionesDe, [u.id]);
+      return responder(res, 200, { ok: true, nombre: u.nombre });
+    }
+    if (req.method === 'POST' && ruta === 'admin/silenciar') {
+      const b = await leerCuerpo(req, 512), u = await db.get(Q.usuarioPorNombre, [String(b.nombre ?? '').trim()]), min = Math.max(0, Math.min(60 * 24 * 30, Math.floor(Number(b.minutos) || 0)));
+      if (!u) throw new Err(404, 'No existe ese jugador.');
+      await db.run(Q.ponerSilencio, [u.id, min ? Date.now() + min * 60000 : 0]);
+      return responder(res, 200, { ok: true, nombre: u.nombre, minutos: min });
+    }
+    if (req.method === 'GET' && ruta === 'admin/chat') return responder(res, 200, { mensajes: (await db.all(Q.chatAdmin)).map(m => ({ id: Number(m.id), nombre: m.nombre, texto: m.texto, fecha: Number(m.fecha) })) });
+    if (req.method === 'DELETE' && ruta.startsWith('admin/chat/')) { await db.run(Q.borrarMensaje, [Number(ruta.slice(11))]); return responder(res, 200, { ok: true }); }
+    if (req.method === 'GET' && ruta === 'admin/clanes') return responder(res, 200, { clanes: (await db.all(Q.clanesAdmin)).map(c => ({ id: Number(c.id), nombre: c.nombre, etiqueta: c.etiqueta, miembros: Number(c.miembros) })) });
+    if (req.method === 'DELETE' && ruta.startsWith('admin/clan/')) { await db.run(Q.borrarClan, [Number(ruta.slice(11))]); return responder(res, 200, { ok: true }); }
     if (req.method === 'DELETE' && ruta.startsWith('admin/jugador/')) {
       const n = decodeURIComponent(ruta.slice(14)), u = await db.get(Q.usuarioPorNombre, [n]);
       if (!u) throw new Err(404, 'No existe');
@@ -430,7 +602,77 @@ const servidor = http.createServer(async (req, res) => {
   }
 });
 
+/* ---------- Cooperativo (WebSocket): salas de 2 jugadores; el servidor solo reenvía mensajes ---------- */
+const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 }), salas = new Map();
+const enviarWs = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
+const difundirSala = (sala, m) => sala.j.forEach(ws => enviarWs(ws, m));
+const infoSala = (codigo, sala) => ({ t: 'sala', codigo, jugadores: sala.j.map(x => x.nombre), iniciada: sala.iniciada });
+function salirSala(ws) {
+  const sala = salas.get(ws.sala); if (!sala) return;
+  sala.j = sala.j.filter(x => x !== ws); const codigo = ws.sala; ws.sala = null;
+  if (!sala.j.length) return salas.delete(codigo);
+  sala.iniciada = false; difundirSala(sala, { t: 'companero_salio' }); difundirSala(sala, infoSala(codigo, sala));
+}
+const num = (v, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : 0;
+function conectarWs(ws, nombre) {
+  ws.nombre = nombre; ws.sala = null; ws.msgs = 0; ws.vivo = true;
+  const reloj = setInterval(() => { ws.msgs = 0; if (!ws.vivo) return ws.terminate(); ws.vivo = false; ws.ping(); }, 5000);
+  ws.on('pong', () => { ws.vivo = true; });
+  ws.on('message', raw => {
+    if (++ws.msgs > 60) return;
+    let m; try { m = JSON.parse(raw); } catch { return; }
+    if (m.t === 'crear' && !ws.sala) {
+      if (salas.size >= 200) return enviarWs(ws, { t: 'error', m: 'Ahora mismo no se pueden crear más salas.' });
+      let c; do { c = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[crypto.randomInt(24)]).join(''); } while (salas.has(c));
+      const sala = { j: [ws], iniciada: false }; salas.set(c, sala); ws.sala = c; enviarWs(ws, infoSala(c, sala));
+    } else if (m.t === 'unir' && !ws.sala) {
+      const c = String(m.codigo ?? '').toUpperCase().slice(0, 4), sala = salas.get(c);
+      if (!sala || sala.j.length >= 2 || sala.iniciada) return enviarWs(ws, { t: 'error', m: 'Esa sala no existe o ya está completa.' });
+      sala.j.push(ws); ws.sala = c; difundirSala(sala, infoSala(c, sala));
+    } else if (m.t === 'empezar') {
+      const sala = salas.get(ws.sala);
+      if (sala && sala.j[0] === ws && sala.j.length === 2 && !sala.iniciada) { sala.iniciada = true; difundirSala(sala, { t: 'empezar' }); }
+    } else if (m.t === 'estado') {
+      const sala = salas.get(ws.sala), otro = sala?.j.find(x => x !== ws);
+      if (otro) enviarWs(otro, { t: 'estado', x: num(m.x, 0, 2000), y: num(m.y, 0, 2000), vida: num(m.vida, 0, 999), puntos: num(m.puntos, 0, 3e6), oleada: num(m.oleada, 1, 500), vivo: !!m.vivo, nombre: ws.nombre });
+    } else if (m.t === 'salir') salirSala(ws);
+  });
+  ws.on('close', () => { clearInterval(reloj); salirSala(ws); });
+  ws.on('error', () => {});
+}
+servidor.on('upgrade', async (req, socket, head) => {
+  try {
+    const url = new URL(req.url, 'http://x'), token = url.searchParams.get('t') || '';
+    if (url.pathname !== '/ws' || !/^[\w-]{20,80}$/.test(token)) return socket.destroy();
+    const s = await db.get(Q.sesion, [sha(token), Date.now()]);
+    if (!s) return socket.destroy();
+    wss.handleUpgrade(req, socket, head, ws => conectarWs(ws, s.nombre));
+  } catch { socket.destroy(); }
+});
+
+/* ---------- Avisos push: solo se envían mientras el servidor está despierto; sin consultas a la base de datos salvo al cambiar de día o de semana ---------- */
+async function difundirPush(titulo, texto) {
+  if (!PUSH_OK) return;
+  for (const s of await db.all(Q.suscripciones)) {
+    try { await webpush.sendNotification(JSON.parse(s.datos), JSON.stringify({ titulo, texto }), { TTL: 6 * 3600 }); }
+    catch (e) { if (e.statusCode === 404 || e.statusCode === 410) await db.run(Q.borrarSuscripcion, [s.endpoint]).catch(() => {}); }
+  }
+}
+let diaAvisado = null, tempAvisada = temporadaDe().n;
+async function vigilante() {
+  if (!PUSH_OK) return;
+  const dia = diaDe();
+  if (diaAvisado === null) diaAvisado = (await db.get(Q.leerConfig, ['push_dia']))?.valor || '';
+  if (dia !== diaAvisado) {
+    diaAvisado = dia; await db.run(Q.ponerConfig, ['push_dia', dia]);
+    await difundirPush('📅 Nuevo desafío diario', `Hoy: ${NOMBRES_RETO[Math.floor(Date.now() / 864e5) % NOMBRES_RETO.length]}. ¡Juega y sube en el ranking!`);
+  }
+  const t = temporadaDe().n;
+  if (t !== tempAvisada) { tempAvisada = t; await cerrarTemporadas(); await difundirPush('🏆 Temporada cerrada', 'Entra para cobrar tu premio y empezar la nueva temporada.'); }
+}
+
 abrirDB().then(() => {
+  setInterval(() => vigilante().catch(() => {}), 60 * 1000).unref();
   setInterval(() => db.run(Q.limpiarSesiones, [Date.now()]).catch(() => {}), 3600 * 1000).unref();
   servidor.listen(PORT, '0.0.0.0', () => console.log(`Galaxy Invaders en el puerto ${PORT} · base de datos: ${db.tipo === 'postgres' ? 'PostgreSQL' : DB_PATH}`));
 }).catch(e => { console.error('No se pudo abrir la base de datos:', e.message); process.exit(1); });

@@ -78,3 +78,42 @@ CREATE TABLE IF NOT EXISTS supervivencia (       -- mejor tiempo aguantado en el
   oleada     INTEGER NOT NULL,
   puntos     INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS clanes (
+  id       BIGSERIAL PRIMARY KEY,
+  nombre   TEXT NOT NULL,
+  etiqueta TEXT NOT NULL,
+  creado   BIGINT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS clanes_nombre_unico ON clanes (LOWER(nombre));
+
+CREATE TABLE IF NOT EXISTS miembros (
+  usuario_id BIGINT PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+  clan_id    BIGINT NOT NULL REFERENCES clanes(id) ON DELETE CASCADE,
+  rol        TEXT NOT NULL,
+  desde      BIGINT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS clan_cobros (         -- premio semanal de la misión de clan, una vez por jugador y semana
+  usuario_id BIGINT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  semana     INTEGER NOT NULL,
+  PRIMARY KEY (usuario_id, semana)
+);
+
+CREATE TABLE IF NOT EXISTS mensajes (
+  id         BIGSERIAL PRIMARY KEY,
+  usuario_id BIGINT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  texto      TEXT NOT NULL,
+  fecha      BIGINT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS silencios (
+  usuario_id BIGINT PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+  hasta      BIGINT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS suscripciones (       -- avisos push (opcionales)
+  endpoint TEXT PRIMARY KEY,
+  usuario_id BIGINT REFERENCES usuarios(id) ON DELETE CASCADE,
+  datos    TEXT NOT NULL
+);

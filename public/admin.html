@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin · Galaxy Invaders</title>
+<style>
+:root{--bg:#0a1024;--panel:#121b3a;--borde:#2c3d6b;--tx:#e8eeff;--ac:#ffd166;--mal:#ff6b81}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px system-ui,sans-serif;padding:16px;max-width:980px;margin:auto}
+h1{font-size:20px}input,button{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--borde);background:var(--panel);color:var(--tx)}
+button{cursor:pointer}button:hover{border-color:var(--ac)}button.mal{border-color:var(--mal);color:var(--mal)}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}nav button.act{background:var(--ac);color:#111}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid var(--borde);text-align:left;vertical-align:top}
+.tarj{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.tarj div{background:var(--panel);border:1px solid var(--borde);border-radius:10px;padding:10px}.tarj b{display:block;font-size:22px;color:var(--ac)}
+#aviso{min-height:20px;color:var(--ac)}.acc{display:flex;gap:4px;flex-wrap:wrap}.scroll{overflow-x:auto}
+</style></head><body>
+<h1>🛠 Panel de administración</h1>
+<div id="login"><input id="clave" type="password" placeholder="Código de administrador" autocomplete="off"> <button id="entrar">Entrar</button></div>
+<div id="app" hidden>
+<nav id="tabs"></nav><p id="aviso" role="status"></p><div id="vista" class="scroll"></div></div>
+<script>
+let clave = ""; try { clave = sessionStorage.getItem("gi_admin") || ""; } catch {}
+const $ = id => document.getElementById(id);
+const el = (t, p = {}, ...h) => { const e = document.createElement(t); for (const k in p) k === "onclick" ? e.onclick = p[k] : e[k] = p[k]; e.append(...h); return e; };
+const fecha = t => t ? new Date(t).toLocaleString("es-ES") : "—";
+async function api(ruta, metodo = "GET", cuerpo) {
+  const r = await fetch("/api/" + ruta, { method: metodo, headers: { "x-admin-key": clave, "Content-Type": "application/json" }, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || r.status); return d;
+}
+const aviso = t => { $("aviso").textContent = t; };
+async function hacer(f, ok) { try { await f(); aviso(ok || "Hecho"); } catch (e) { aviso("Error: " + e.message); } }
+const tabla = (cab, filas) => { const t = el("table"); t.append(el("tr", {}, ...cab.map(c => el("th", {}, c)))); filas.forEach(f => t.append(el("tr", {}, ...f.map(c => el("td", {}, c))))); return t; };
+const vistas = {
+  async Resumen() {
+    const s = await api("admin/stats"), n = { jugadores: "Jugadores", nuevosHoy: "Nuevos hoy", activos24h: "Activos 24 h", partidasHoy: "Partidas hoy", partidasSemana: "Partidas semana", clanes: "Clanes", mensajes: "Mensajes chat", salasCoop: "Salas coop", temporada: "Temporada", db: "Base de datos", avisos: "Avisos push" };
+    const c = el("div", { className: "tarj" }); for (const k in n) c.append(el("div", {}, n[k], el("b", {}, String(s[k] === true ? "sí" : s[k] === false ? "no" : s[k])))); return c;
+  },
+  async Jugadores() {
+    const cont = el("div"), q = el("input", { placeholder: "Buscar nombre…" }), lista = el("div");
+    const cargar = async () => {
+      const d = await api("admin/jugadores?q=" + encodeURIComponent(q.value));
+      lista.replaceChildren(tabla(["Jugador", "Partidas", "Mejor", "Último", "Acciones"], d.jugadores.map(j => [j.nombre + (j.owner ? " 👑" : ""), String(j.partidas), String(j.mejor), fecha(j.ultimo),
+        el("div", { className: "acc" },
+          el("button", { onclick: () => hacer(async () => { await api("admin/owner", "POST", { nombre: j.nombre, quitar: j.owner }); cargar(); }) }, j.owner ? "Quitar Owner" : "Dar Owner"),
+          el("button", { onclick: () => { const n = prompt("Nueva contraseña para " + j.nombre + " (mín. 4)"); if (n) hacer(() => api("admin/reset", "POST", { nombre: j.nombre, nueva: n }), "Contraseña cambiada"); } }, "Reset clave"),
+          el("button", { onclick: () => { const m = prompt("Minutos de silencio en el chat (0 = quitar)", "60"); if (m !== null) hacer(() => api("admin/silenciar", "POST", { nombre: j.nombre, minutos: Number(m) })); } }, "Silenciar"),
+          el("button", { className: "mal", onclick: () => { if (confirm("¿Borrar a " + j.nombre + " y todo su progreso?")) hacer(async () => { await api("admin/jugador/" + encodeURIComponent(j.nombre), "DELETE"); cargar(); }); } }, "Borrar"))])));
+    };
+    q.oninput = () => { clearTimeout(q._t); q._t = setTimeout(cargar, 300); }; cont.append(q, lista); await cargar(); return cont;
+  },
+  async Chat() {
+    const lista = el("div"), cargar = async () => { const d = await api("admin/chat"); lista.replaceChildren(tabla(["Fecha", "Jugador", "Mensaje", ""], d.mensajes.map(m => [fecha(m.fecha), m.nombre, m.texto, el("button", { className: "mal", onclick: () => hacer(async () => { await api("admin/chat/" + m.id, "DELETE"); cargar(); }) }, "Borrar")]))); };
+    await cargar(); return lista;
+  },
+  async Clanes() {
+    const lista = el("div"), cargar = async () => { const d = await api("admin/clanes"); lista.replaceChildren(tabla(["Clan", "TAG", "Miembros", ""], d.clanes.map(c => [c.nombre, c.etiqueta, String(c.miembros), el("button", { className: "mal", onclick: () => { if (confirm("¿Borrar el clan " + c.nombre + "?")) hacer(async () => { await api("admin/clan/" + c.id, "DELETE"); cargar(); }); } }, "Borrar")]))); };
+    await cargar(); return lista;
+  }
+};
+async function ir(n) {
+  [...$("tabs").children].forEach(b => b.classList.toggle("act", b.textContent === n)); aviso("");
+  try { $("vista").replaceChildren(await vistas[n]()); } catch (e) { aviso("Error: " + e.message); }
+}
+async function entrar() {
+  clave = $("clave").value || clave;
+  try { await api("admin/verificar", "POST"); } catch (e) { aviso(""); $("login").append(el("p", {}, "Código incorrecto o demasiados intentos.")); return; }
+  try { sessionStorage.setItem("gi_admin", clave); } catch {}
+  $("login").hidden = true; $("app").hidden = false;
+  $("tabs").replaceChildren(...Object.keys(vistas).map(n => el("button", { onclick: () => ir(n) }, n))); ir("Resumen");
+}
+$("entrar").onclick = entrar; $("clave").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
+if (clave) entrar();
+</script></body></html>

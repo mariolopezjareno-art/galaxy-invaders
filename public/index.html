@@ -42,6 +42,29 @@ body.dalt{--verde:#3fa9ff;--rojo:#ffb000;--amarillo:#ffffff}
 body.letra1 .contenido{zoom:1.15}body.letra2 .contenido{zoom:1.3}
 body.botG #botones button{min-width:92px;padding:16px 10px;font-size:17px}
 body.botG #botones{gap:12px}
+#redAviso{position:fixed;left:50%;top:10px;transform:translate(-50%,-140%);z-index:9000;max-width:92vw;padding:9px 16px;border-radius:12px;background:#5a1020ee;border:1px solid #ff6b81;color:#fff;font-size:13px;text-align:center;transition:transform .35s}
+#redAviso.ver{transform:translate(-50%,0)}
+#intro{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 50%,#10205a,#02030a 70%);overflow:hidden;cursor:pointer;transition:opacity .6s}
+#intro.fuera{opacity:0;pointer-events:none}
+#intro::before{content:"";position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg at 50% 50%,#ffffff22 0 .6deg,transparent .6deg 6deg);animation:warp 2.6s ease-in forwards;mask-image:radial-gradient(circle,transparent 8%,#000 60%)}
+@keyframes warp{from{transform:scale(.2);opacity:0}30%{opacity:1}to{transform:scale(2.4);opacity:.2}}
+#intro .nave{font-size:64px;animation:vuela 2.2s ease-in-out both;filter:drop-shadow(0 0 18px #36cfff)}
+@keyframes vuela{0%{transform:translateY(160px) scale(.4);opacity:0}35%{opacity:1}70%{transform:translateY(0) scale(1)}100%{transform:translateY(-8px) scale(1.05)}}
+#intro h1{margin:14px 0 4px;font:900 clamp(30px,8vw,64px)/1 system-ui,Arial;letter-spacing:.14em;color:#fff;text-shadow:0 0 24px #36cfff,0 0 60px #b45cff;animation:logo 1.4s .5s cubic-bezier(.2,.9,.3,1) both}
+@keyframes logo{from{opacity:0;letter-spacing:.7em;filter:blur(12px)}}
+#intro p{margin:0;letter-spacing:.5em;font-size:clamp(11px,2.6vw,16px);color:#ffd166;animation:logo 1.2s 1.1s both}
+#intro small{position:absolute;bottom:22px;color:#9fb0d8;font-size:12px;animation:logo 1s 1.6s both}
+@media (prefers-reduced-motion:reduce){#intro::before,#intro .nave{animation:none}}
+.pantalla.activa .contenido>*{animation:sube .4s both}
+.pantalla.activa .contenido>*:nth-child(2){animation-delay:.05s}.pantalla.activa .contenido>*:nth-child(3){animation-delay:.1s}
+.pantalla.activa .contenido>*:nth-child(4){animation-delay:.15s}.pantalla.activa .contenido>*:nth-child(5){animation-delay:.2s}
+.pantalla.activa .contenido>*:nth-child(n+6){animation-delay:.25s}
+@keyframes sube{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){.pantalla.activa .contenido>*{animation:none}}
+#campLista{display:grid;gap:10px;text-align:left}
+.sector{display:flex;align-items:center;gap:12px;background:#0c1531cc;border:2px solid #31456f;border-radius:14px;padding:10px 14px}
+.sector.libre{border-color:var(--c);cursor:pointer;box-shadow:0 0 16px color-mix(in srgb,var(--c) 40%,transparent)}.sector.libre:hover{transform:translateX(4px)}
+.sector.bloq{opacity:.5}.sector .ic{font-size:34px}.sector b{display:block}.sector small{color:var(--gris)}.sector em{margin-left:auto;font-style:normal;color:var(--amarillo);white-space:nowrap}
 #logrosLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;text-align:left}
 .logro{background:#0c1531cc;border:2px solid #31456f;border-radius:12px;padding:10px;opacity:.75}
 .logro.hecho{opacity:1;border-color:#ffb02e}.logro b{display:block}.logro small{color:var(--gris);display:block;margin:3px 0 6px}
@@ -269,6 +292,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
 </style>
 </head>
 <body>
+<div id="intro" aria-hidden="true"><div class="nave">🚀</div><h1>GALAXY INVADERS</h1><p>ULTIMATE EDITION</p><small>Toca para saltar</small></div>
 <div id="marco"><div id="caja">
   <canvas id="lienzo" aria-label="Juego Galaxy Invaders"></canvas>
   <canvas id="show" hidden role="img" aria-label="Animación del premio. Toca o pulsa Enter para continuar, Escape para saltar"></canvas>
@@ -313,6 +337,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
       </div>
     </header>
     <nav id="nav" aria-label="Menú principal">
+      <button data-accion="campana" style="--c:#ff6b35"><span class="ico">🗺</span><span>Campaña</span></button>
       <button data-accion="hangar" style="--c:#36cfff"><span class="ico">🚀</span><span>Hangar</span></button>
       <button data-accion="verAspectos" style="--c:#b45cff"><span class="ico">✨</span><span>Aspectos</span></button>
       <button data-accion="misiones" style="--c:#ff9f43" id="bMisiones"><span class="ico">🎯</span><span>Misiones</span><i class="punto" id="nMisiones"></i></button>
@@ -337,7 +362,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
         <div class="segmentos" id="dificultades" role="group" aria-label="Dificultad">
           <button data-dif="facil">Fácil</button><button data-dif="normal">Normal</button><button data-dif="dificil">Difícil ×1,5</button>
         </div>
-        <div class="modos"><button data-accion="jugarSuperv">☠ Supervivencia</button><button data-accion="coop" id="bCoop2" hidden>🤝 Cooperativo</button><button data-accion="reto">📅 Reto del día</button></div>
+        <div class="modos"><button data-accion="campana">🗺 Campaña</button><button data-accion="jugarSuperv">☠ Supervivencia</button><button data-accion="coop" id="bCoop2" hidden>🤝 Cooperativo</button><button data-accion="reto">📅 Reto del día</button></div>
       </div>
     </div>
     <aside id="lado">
@@ -356,6 +381,14 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
     <ol id="rkLista"></ol>
     <p class="ayuda" id="rkNota"></p>
     <div class="fila"><button data-accion="clan">🛡 Clanes</button><button data-accion="chat">💬 Chat</button></div>
+    <button class="principal" data-accion="atras">VOLVER</button>
+  </div></section>
+
+  <section class="pantalla" id="campSector"><div class="contenido">
+    <h2>🗺 CAMPAÑA</h2>
+    <p class="ayuda">6 sectores, cada uno con su fondo y su jefe. Supera 4 oleadas y derrota al jefe para avanzar. Empiezas cada sector con refuerzos. No cuenta para el ranking.</p>
+    <p id="campResumen"></p>
+    <div id="campLista"></div>
     <button class="principal" data-accion="atras">VOLVER</button>
   </div></section>
 
@@ -809,6 +842,8 @@ const LOGROS = [
   { id: "fiel30", nombre: "De la casa", desc: "Reclama la recompensa diaria 30 veces.", premio: 400, prog: () => [perfil.login.total, 30], ok: () => perfil.login.total >= 30 },
   { id: "coop1", nombre: "Compañero", desc: "Termina una partida cooperativa.", premio: 50, prog: () => [perfil.coopPartidas, 1], ok: () => perfil.coopPartidas >= 1 },
   { id: "coop10", nombre: "Dúo dinámico", desc: "Termina 10 partidas cooperativas.", premio: 300, prog: () => [perfil.coopPartidas, 10], ok: () => perfil.coopPartidas >= 10 },
+  { id: "camp3", nombre: "Explorador", desc: "Completa 3 sectores de la Campaña.", premio: 200, prog: () => [perfil.sectores, 3], ok: () => perfil.sectores >= 3 },
+  { id: "camp6", nombre: "Salvador de la galaxia", desc: "Completa los 6 sectores de la Campaña.", premio: 1000, prog: () => [perfil.sectores, 6], ok: () => perfil.sectores >= 6 },
   { id: "colec10", nombre: "Coleccionista", desc: "Consigue 10 aspectos.", premio: 150, prog: () => [perfil.aspectos.length, 10], ok: () => perfil.aspectos.length >= 10 },
   { id: "heroe", nombre: "Héroe de la Navidad", desc: "Completa la Operación Navidad. Desbloquea la Corona y el Oro.", premio: 400, ok: () => perfil.campana.paso >= CAMPANA.length }
 ];
@@ -1067,7 +1102,7 @@ function limpiarPerfil(p) {
   r.pase = { mes: String(p.pase?.mes || "").replace(/[^0-9-]/g, "").slice(0, 7), xp: entero(p.pase?.xp, 0, 1e7, 0), cobrados: [...new Set((Array.isArray(p.pase?.cobrados) ? p.pase.cobrados : []).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 30))] };
   r.pasesCompletos = entero(p.pasesCompletos, 0, 999, 0);
   r.reyes = (Array.isArray(p.reyes) ? p.reyes : []).map(String).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(0, 3);
-  r.supervMejor = entero(p.supervMejor, 0, 21600, 0); r.coopPartidas = entero(p.coopPartidas, 0, 1e6, 0);
+  r.supervMejor = entero(p.supervMejor, 0, 21600, 0); r.coopPartidas = entero(p.coopPartidas, 0, 1e6, 0); r.sectores = entero(p.sectores, 0, 6, 0);
   const numeros = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, entero(v, 0, 1e12, 0)]));
   r.diarias = { dia: String(p.diarias?.dia || ""), prog: numeros(p.diarias?.prog), cobradas: (p.diarias?.cobradas || []).map(String).slice(0, 3) };
   r.campana = { paso: entero(p.campana?.paso, 0, 99, 0), prog: entero(p.campana?.prog, 0, 1e12, 0) };
@@ -1098,11 +1133,13 @@ function ajustar() {
 }
 
 /* ---------- Sonido sintetizado ---------- */
-let audio = null, ruidoBuf = null;
+let audio = null, ruidoBuf = null, bus = null;
 function iniciarAudio() {
   try {
     if (!audio) {
       audio = new (window.AudioContext || window.webkitAudioContext)();
+      const comp = audio.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.attack.value = .003; comp.release.value = .15;
+      bus = audio.createGain(); bus.gain.value = 1.15; bus.connect(comp).connect(audio.destination);
       ruidoBuf = audio.createBuffer(1, audio.sampleRate * .5, audio.sampleRate);
       const d = ruidoBuf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
@@ -1118,7 +1155,7 @@ function tono(f1, f2, dur, tipo = "square", vol = .05) {
   o.frequency.exponentialRampToValueAtTime(f2, t + dur);
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(.001, t + dur);
-  o.connect(g).connect(audio.destination);
+  o.connect(g).connect(bus || audio.destination);
   o.start(t); o.stop(t + dur);
 }
 function ruido(dur, vol, filtro = "lowpass", fc = 900) {
@@ -1127,13 +1164,38 @@ function ruido(dur, vol, filtro = "lowpass", fc = 900) {
   s.buffer = ruidoBuf; f.type = filtro; f.frequency.value = fc;
   g.gain.setValueAtTime(vol, audio.currentTime);
   g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + dur);
-  s.connect(f).connect(g).connect(audio.destination);
+  s.connect(f).connect(g).connect(bus || audio.destination);
   s.start(); s.stop(audio.currentTime + dur);
 }
+function voz(f1, f2, dur, vol, tipo = "sawtooth", fc = 500, q = 3, vib = 0) {   // gruñido: oscilador + filtro que se mueve
+  if (!audio || !ajustes.sonido) return;
+  const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain(), f = audio.createBiquadFilter();
+  o.type = tipo; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  f.type = "bandpass"; f.Q.value = q; f.frequency.setValueAtTime(fc, t); f.frequency.exponentialRampToValueAtTime(fc * 2.2, t + dur * .6); f.frequency.exponentialRampToValueAtTime(fc * .6, t + dur);
+  g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * .12); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  if (vib) { const l = audio.createOscillator(), lg = audio.createGain(); l.frequency.value = vib; lg.gain.value = f1 * .06; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + dur); }
+  o.connect(f).connect(g).connect(bus || audio.destination); o.start(t); o.stop(t + dur);
+}
+const VOCES_JEFE = [
+  () => { voz(95, 45, .9, .2, "sawtooth", 260, 2); ruido(.5, .1, "lowpass", 300); },                                       // Devorador: gruñido grave
+  () => { voz(300, 280, .8, .09, "sawtooth", 1400, 6, 38); voz(306, 270, .8, .07, "square", 1500, 5, 41); },               // Reina: zumbido de enjambre
+  () => { tono(900, 260, .9, "sine", .1); voz(500, 180, .9, .07, "triangle", 900, 8, 9); },                               // Ojo: lamento
+  () => { tono(140, 120, .12, "square", .12); ruido(.25, .13, "bandpass", 3200); setTimeout(() => ruido(.2, .1, "bandpass", 2200), 130); },   // Arquitecto: golpe metálico
+  () => { ruido(.5, .1, "bandpass", 2600); setTimeout(() => ruido(.5, .1, "bandpass", 2100), 160); voz(120, 50, 1, .15, "sawtooth", 350, 2); },  // Hidra: siseo
+  () => { tono(70, 28, 1.4, "sine", .25); voz(110, 55, 1.4, .1, "sawtooth", 220, 2, 5); }                                // Eclipse: retumbo
+];
 const SFX = {
-  disparo: () => tono(720, 220, .07, "square", .018),
+  golpeFuerte: () => { tono(170, 55, .09, "triangle", .09); ruido(.05, .06, "highpass", 3000); },
+  critico: () => { tono(1300, 500, .12, "sine", .06); tono(190, 60, .12, "sawtooth", .09); },
+  jefeGolpe: () => { tono(120, 60, .08, "square", .05); ruido(.06, .05, "bandpass", 1200); },
+  jefeVoz: t => (VOCES_JEFE[t] || VOCES_JEFE[0])(),
+  jefeMuerte: () => { ruido(1.2, .35, "lowpass", 700); tono(220, 25, 1.4, "sawtooth", .16); setTimeout(() => ruido(.8, .25, "bandpass", 1800), 250); setTimeout(() => tono(660, 1320, .5, "triangle", .08), 700); },
+  combo: n => { const f = 440 * Math.pow(2, Math.min(n, 5) / 6); tono(f, f * 1.5, .14, "triangle", .07); tono(f * 2, f * 3, .18, "sine", .04); },
+  oleada: () => { tono(330, 660, .2, "triangle", .06); setTimeout(() => tono(495, 990, .25, "triangle", .06), 110); },
+  ping: () => tono(1100, 1400, .05, "sine", .02),
+  disparo: () => { tono(720, 220, .07, "square", .018); tono(180, 90, .05, "triangle", .02); },
   golpe:   () => tono(200, 90, .06, "triangle", .06),
-  boom:    () => ruido(.28, .16),
+  boom:    () => { ruido(.3, .17); tono(110, 40, .22, "sine", .12); },
   bomba:   () => { ruido(.5, .4); tono(180, 30, .5, "sawtooth", .12); },
   dano:    () => tono(260, 50, .35, "sawtooth", .14),
   moneda:  () => tono(900, 1500, .08, "sine", .05),
@@ -1144,20 +1206,29 @@ const VILLANCICO = "E E E - E E E - E G C D E - - - F F F F F E E E E D D E D - 
   .map(n => ({ C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99 })[n] || 0);
 const ACORDES = [[220, 261.63, 329.63], [174.61, 220, 261.63], [261.63, 329.63, 392], [196, 246.94, 293.66]];   // La menor, Fa, Do, Sol
 const RAICES = [55, 43.65, 65.41, 49];
+const TEMAS_JEFE = [
+  { bpm: 148, ac: [[220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66], [164.81, 207.65, 246.94]], raiz: [55, 43.65, 49, 41.2], bajo: "sawtooth", lead: "square", mel: [1, 0, 0, 1.5, 0, 1, 0, 0, 1.19, 0, 0, 1.5, 0, 2, 0, 1.5] },      // Devorador: pesado
+  { bpm: 160, ac: [[146.83, 174.61, 220], [155.56, 196, 233.08], [130.81, 164.81, 196], [146.83, 174.61, 220]], raiz: [73.42, 77.78, 65.41, 73.42], bajo: "square", lead: "sawtooth", mel: [1, 1.5, 2, 1.5, 1, 1.5, 2, 3, 1, 1.5, 2, 1.5, 1.19, 1.5, 2, 1.5] },   // Reina: arpegios rápidos
+  { bpm: 138, ac: [[185, 220, 277.18], [174.61, 220, 261.63], [155.56, 185, 233.08], [164.81, 196, 246.94]], raiz: [92.5, 87.31, 77.78, 82.41], bajo: "triangle", lead: "sine", mel: [2, 0, 0, 0, 2.4, 0, 0, 0, 3, 0, 0, 2.4, 0, 0, 2, 0] },                   // Ojo: misterioso
+  { bpm: 144, ac: [[196, 293.66, 392], [174.61, 261.63, 349.23], [146.83, 220, 293.66], [164.81, 246.94, 329.63]], raiz: [98, 87.31, 73.42, 82.41], bajo: "square", lead: "square", mel: [1, 0, 1, 0, 1.5, 0, 1, 0, 2, 0, 1, 0, 1.5, 0, 1.33, 0] },              // Arquitecto: mecánico
+  { bpm: 162, ac: [[130.81, 155.56, 196], [116.54, 146.83, 174.61], [103.83, 130.81, 155.56], [116.54, 146.83, 174.61]], raiz: [65.41, 58.27, 51.91, 58.27], bajo: "sawtooth", lead: "sawtooth", mel: [1, 0, 1.5, 1, 0, 1.5, 2, 0, 1, 0, 1.5, 1, 0, 1.33, 1.5, 0] },  // Hidra: agresivo
+  { bpm: 132, ac: [[110, 130.81, 164.81], [103.83, 130.81, 155.56], [87.31, 110, 130.81], [98, 123.47, 146.83]], raiz: [55, 51.91, 43.65, 49], bajo: "sine", lead: "triangle", mel: [2, 0, 0, 0, 0, 0, 2.4, 0, 3, 0, 0, 0, 2.67, 0, 2.4, 0] }                   // Eclipse: épico
+];
 let nota = 0, proximaNota = 0, paso = 0;
 function musica(ahora) {
   if (!audio || !ajustes.sonido || ajustes.musica === false || ahora < proximaNota) return;
   const ola = J ? J.oleada : 1, enJefe = !!jefe, navi = ajustes.navidad && !enJefe;
-  const bpm = (enJefe ? 146 : 102) + Math.min(28, ola * 1.4);
+  const th = enJefe ? TEMAS_JEFE[jefe.tipo] : null;
+  const bpm = th ? th.bpm * (jefe.finalAviso ? 1.1 : 1) + Math.min(14, ola * .6) : 102 + Math.min(28, ola * 1.4);
   proximaNota = ahora + 60000 / bpm / 4;
-  const p = paso & 15, comp = navi ? [2, 1, 2, 3][(paso >> 4) & 3] : (paso >> 4) & 3, ac = ACORDES[comp], raiz = RAICES[comp];
+  const p = paso & 15, comp = navi ? [2, 1, 2, 3][(paso >> 4) & 3] : (paso >> 4) & 3, ac = th ? th.ac[comp] : ACORDES[comp], raiz = th ? th.raiz[comp] : RAICES[comp];
   if (p % 4 === 0) tono(150, 42, .13, "sine", .09);                                         // bombo
   if (p === 4 || p === 12) ruido(.1, .045, "bandpass", 1800);                                // caja
   if (p % 2 === 1 || (enJefe && p % 2 === 0)) ruido(.03, .016, "highpass", 6500);            // hi-hat
-  if ([0, 3, 6, 8, 11, 14].includes(p)) tono(raiz * (enJefe && p === 14 ? 1.06 : 1), raiz, .16, enJefe ? "sawtooth" : "triangle", enJefe ? .045 : .05);   // bajo
+  if ([0, 3, 6, 8, 11, 14].includes(p)) tono(raiz * (enJefe && p === 14 ? 1.06 : 1), raiz, .16, th ? th.bajo : "triangle", enJefe ? .05 : .05);   // bajo
   if (p % 2 === 0) { const n = ac[(p >> 1) % 3] * (p % 8 >= 4 ? 2 : 1); tono(n, n, .1, "triangle", .02); }                                          // arpegio
   if (navi) { if (p % 4 === 0) { const f = VILLANCICO[nota % VILLANCICO.length]; if (f) { tono(f, f, .22, "triangle", .035); tono(f * 2, f * 2, .12, "sine", .012); } nota++; } }
-  else if (enJefe) { if (p % 4 === 2) { const f = ac[2] * 2 * (p === 14 ? 1.12 : 1); tono(f, f * .99, .12, "square", .02); } }
+  else if (enJefe) { const m = th.mel[p]; if (m) { const f = ac[0] * 2 * m; tono(f, f * .995, .12, th.lead, .026); if (jefe.finalAviso) tono(f * 2, f * 2, .08, "square", .01); } }
   else if (ola >= 4 && p % 8 === 6) { const f = ac[(paso >> 3) % 3] * 4; tono(f, f, .14, "sine", .018); }                                          // melodía suave
   paso++;
 }
@@ -1652,7 +1723,7 @@ function silbido(dur, de, a, vol) {
   s.buffer = ruidoBuf; s.loop = true; f.type = "bandpass"; f.Q.value = 3;
   f.frequency.setValueAtTime(de, t); f.frequency.exponentialRampToValueAtTime(a, t + dur);
   g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * .8); g.gain.exponentialRampToValueAtTime(.001, t + dur);
-  s.connect(f).connect(g).connect(audio.destination); s.start(t); s.stop(t + dur);
+  s.connect(f).connect(g).connect(bus || audio.destination); s.start(t); s.stop(t + dur);
 }
 function arteGrande(a) {                       // versión en alta resolución y su silueta
   const c = document.createElement("canvas"); c.width = c.height = 620;
@@ -1994,6 +2065,7 @@ setInterval(() => {
 /* ---------- Estado ---------- */
 let estado = "menu", J = null, jefe = null, T = 0;
 let estela = [], anillos = [], fugaz = null, herida = 0, camaraLenta = 0, avisoJefe = 0;
+let congelar = 0, comboPop = 0, multPrev = 1;
 let balas = [], balasE = [], enemigos = [], objetos = [], chispas = [], textos = [], ondas = [];
 let cartel = "", cartelHasta = 0, temblor = 0, destello = 0;
 let ofertas = [], bloqueoHasta = 0;
@@ -2031,10 +2103,14 @@ function nuevaPartida(reto = null) {
     if (m.vel) J.vel *= m.vel;
     if (m.sinBombas) J.bombas = 0;
   } else J.reto = null;
-  J.coop = !!(reto && reto.coop); J.modo = reto && reto.superv ? "superv" : ""; J.proxJefe = 75; J.nJefes = 0;
+  J.coop = !!(reto && reto.coop); J.modo = reto && reto.superv ? "superv" : (reto && reto.camp ? "camp" : "");
+  if (reto && reto.camp) {                                          // Campaña: se empieza en el sector elegido con refuerzos
+    const n = reto.camp; J.camp = n; J.oleada = (n - 1) * 5 + 1;
+    J.dano += n - 1; J.arma = Math.min(5, J.arma + Math.floor((n - 1) / 2)); J.vida += n - 1; J.vidaMax += n - 1; J.cadencia = Math.max(.13, .22 - .012 * (n - 1)); J.bombas += Math.floor(n / 2);
+  } J.proxJefe = 75; J.nJefes = 0;
   limpiarEscena(); T = 0;
   cambiar("jugando");
-  anunciar(J.reto ? `DESAFÍO: ${modReto().nombre.toUpperCase()}` : `¡BUENA SUERTE, ${perfil.piloto.toUpperCase()}!`);
+  anunciar(J.camp ? `SECTOR ${J.camp}: ${SECTORES[J.camp - 1][0].toUpperCase()}` : J.reto ? `DESAFÍO: ${modReto().nombre.toUpperCase()}` : `¡BUENA SUERTE, ${perfil.piloto.toUpperCase()}!`);
 }
 
 function aplicarAspecto(skin) {
@@ -2093,7 +2169,7 @@ function premiar(p) {
   return c;
 }
 
-const NAVS = new Set(["menu", "ranking", "clan", "chat", "coop", "pase", "reto", "jugador", "hangar", "misiones", "evento", "portal", "recompensas", "ajustes", "logrosPant", "tuto"]);
+const NAVS = new Set(["menu", "ranking", "clan", "chat", "coop", "pase", "reto", "jugador", "hangar", "misiones", "evento", "portal", "recompensas", "ajustes", "logrosPant", "tuto", "campSector"]);
 let pilaNav = [], atrasando = false;
 function cambiar(nuevo) {
   if (!atrasando && estado !== nuevo && NAVS.has(estado) && NAVS.has(nuevo)) { if (nuevo === "menu") pilaNav = []; else if (pilaNav[pilaNav.length - 1] !== estado) pilaNav.push(estado); }
@@ -2140,15 +2216,17 @@ function siguienteLogro() {
 function avanzarOleada() {
   J.oleada++; J.bajas = 0; J.spawn = 1.5;
   if (J.modo !== "superv") evento("oleada", J.oleada);
-  if (!J.trampas && J.modo !== "superv") { perfil.mejorOleada = Math.max(perfil.mejorOleada, J.oleada); revisarLogros(); }
+  if (!J.trampas && J.modo !== "superv" && J.modo !== "camp") { perfil.mejorOleada = Math.max(perfil.mejorOleada, J.oleada); revisarLogros(); }
 }
 function anunciar(texto, dur = 1.8) { cartel = texto; cartelHasta = T + dur; }
-function flotar(x, y, texto, color = "#f4f7ff") { textos.push({ x, y, texto, color, t: .9 }); }
+function flotar(x, y, texto, color = "#f4f7ff", tam = 15) { if (textos.length < 60) textos.push({ x, y, texto, color, t: .9, tam, vx: azar(-20, 20) }); }
 function explotar(x, y, color, n = 14) {
   for (let i = 0; i < n && chispas.length < 450; i++) {
-    const a = Math.random() * TAU, v = azar(50, 260);
-    chispas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: azar(.25, .65), color });
+    const a = Math.random() * TAU, v = azar(50, 300);
+    chispas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: azar(.25, .75), color, w: azar(2, 4.5) });
   }
+  if (n >= 14) for (let i = 0; i < Math.min(8, n / 4) && chispas.length < 450; i++) { const a = Math.random() * TAU, v = azar(20, 120); chispas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: azar(.5, 1), color: "#ffffff", w: 2 }); }
+  if (n >= 14 && anillos.length < 24) anillos.push({ x, y, r: 6, v: 260, t: .3, color });
 }
 
 /* ---------- Acciones del jugador ---------- */
@@ -2232,7 +2310,7 @@ function recibirDano() {
   if (estado !== "jugando" || J.dios || T < J.invulnHasta || T < J.escudoHasta) return;
   J.vida -= danoEnemigo(); J.combo = 0;
   J.invulnHasta = T + .5;
-  temblor = 12; herida = 1; SFX.dano(); vibra(60);
+  temblor = 12; herida = 1; SFX.dano(); vibra(60); congelar = .07;
   explotar(J.x, J.y, "#ff405c", 22);
   if (danoEnemigo() > 1) flotar(J.x, J.y - 40, "-" + danoEnemigo(), "#ff405c");
   if (J.vida <= 0 && J.revive) {
@@ -2250,6 +2328,13 @@ function terminar() {
     ganados = premiar(J);
     if (J.oleada >= 2 && perfil.retoDia !== J.reto.dia && J.reto.dia === retoDelDia().dia) { perfil.retoDia = J.reto.dia; perfil.cristales += 50; ganados += 50; guardarPerfil(); }
     enviarReto(J.puntos, J.oleada, J.reto.dia, Math.max(5, Math.floor(T)));
+  } else if (!J.trampas && J.camp) {                    // Campaña: sin ranking; premio por sector superado
+    ganados = premiar(J);
+    if (J.campVictoria) {
+      const primera = perfil.sectores < J.camp, extra = primera ? 100 * J.camp : 40 * J.camp;
+      perfil.cristales += extra; ganados += extra; if (primera) perfil.sectores = J.camp;
+      guardarPerfil(); revisarLogros();
+    }
   } else if (!J.trampas && J.coop) {                  // cooperativo: bonus según los puntos del equipo; no cuenta para el ranking
     ganados = premiar(J);
     const bonus = Math.min(150, Math.floor((J.puntos + (coop?.socio?.puntos || 0)) / 400));
@@ -2275,7 +2360,7 @@ function terminar() {
   if (xpPase) ganarXpPase(xpPase);
   $("bRetar").hidden = J.trampas || !online;
   const vsAmigo = retoAmigo && !J.trampas && !J.reto ? (J.puntos > retoAmigo.p ? ` · ⚔ ¡Has superado el reto de ${retoAmigo.n}!` : ` · ⚔ Reto de ${retoAmigo.n}: ${retoAmigo.p.toLocaleString("es-ES")}`) : "";
-  $("resumen").textContent = `${J.coop ? "🤝 Cooperativo · equipo " + (J.puntos + (coop?.socio?.puntos || 0)).toLocaleString("es-ES") + " · " : ""}${J.modo === "superv" ? "☠ Supervivencia " + tiempoTxt(T) + " · " : ""}${J.reto ? "📅 Desafío «" + modReto().nombre + "» · " : ""}${nuevo ? "🏆 ¡NUEVO RÉCORD! · " : ""}${J.puntos} puntos · Nivel ${J.nivel} · Oleada ${J.oleada} · Mejor combo ${J.mejorCombo} · ${J.trampas ? "Partida con trucos: no cuenta" : "+" + ganados + " 💎" + (J.coposRun ? ` · +${J.coposRun} ❄` : "")}${xpPase ? ` · +${xpPase} XP de pase` : ""}${vsAmigo}`;
+  $("resumen").textContent = `${J.coop ? "🤝 Cooperativo · equipo " + (J.puntos + (coop?.socio?.puntos || 0)).toLocaleString("es-ES") + " · " : ""}${J.modo === "superv" ? "☠ Supervivencia " + tiempoTxt(T) + " · " : ""}${J.camp ? (J.campVictoria ? "🗺 ¡SECTOR " + J.camp + " COMPLETADO! · " : "🗺 Sector " + J.camp + " · ") : ""}${J.reto ? "📅 Desafío «" + modReto().nombre + "» · " : ""}${nuevo ? "🏆 ¡NUEVO RÉCORD! · " : ""}${J.puntos} puntos · Nivel ${J.nivel} · Oleada ${J.oleada} · Mejor combo ${J.mejorCombo} · ${J.trampas ? "Partida con trucos: no cuenta" : "+" + ganados + " 💎" + (J.coposRun ? ` · +${J.coposRun} ❄` : "")}${xpPase ? ` · +${xpPase} XP de pase` : ""}${vsAmigo}`;
   $("records").replaceChildren(...records.map(r => {
     const li = document.createElement("li");
     li.textContent = `${String(r.piloto || "Piloto").slice(0, 14)}: ${Number(r.puntos) || 0} puntos (oleada ${Number(r.oleada) || 1})`;
@@ -2378,7 +2463,7 @@ const MAX_BOMBAS = 4;
 const escalaVida = () => (1 + (J.oleada - 1) * .07) * (modReto()?.vida || 1);                      // +7 % de vida por oleada
 const danoEnemigo = () => Math.min(4, 1 + Math.floor((J.oleada - 1) / 10)) + (modReto()?.dano || 0); // +1 de daño cada 10 oleadas (máx. 4)
 const topeEnPantalla = () => Math.min(26, 13 + Math.floor(J.oleada / 3)) + (modReto()?.tope || 0);
-const cupoOleada = () => Math.round((6 + Math.floor(J.oleada * 3.5)) * 1.25 * (modReto()?.cupo || 1));
+const cupoOleada = () => Math.round((6 + Math.floor(J.oleada * 3.5)) * BAL.cupo * (modReto()?.cupo || 1));
 function crearEnemigo(tipo, x = azar(35, W - 35), y = -35) {
   const t = TIPOS[tipo], vida = Math.max(1, Math.round(t.vida(J.oleada) * escalaVida()));
   enemigos.push({
@@ -2444,17 +2529,18 @@ const JEFES = [
   { nombre: "EL ECLIPSE", color: "#ffb02e", ataques: ["doble", "espiral", "barrido"] }
 ];
 const nombreJefe = t => t === 0 && ajustes.navidad ? "EL REY ESCARCHA" : JEFES[t].nombre;
-const tipoJefe = () => J.modo === "superv" ? (J.nJefes++) % JEFES.length : Math.max(0, Math.floor(J.oleada / 5) - 1) % JEFES.length;
+const tipoJefe = () => J.camp ? J.camp - 1 : J.modo === "superv" ? (J.nJefes++) % JEFES.length : Math.max(0, Math.floor(J.oleada / 5) - 1) % JEFES.length;
+const BAL = { jefeHp: 1.4, tope: 9, n: 3, cupo: 1.2, ritmo: .033, minRitmo: .3 };                           // equilibrio de los jefes
 function crearJefe() {
-  const vida = Math.round((110 + J.oleada * 30) * (1 + J.oleada * .03) * 1.7), tipo = tipoJefe();
+  const vida = Math.round((110 + J.oleada * 30) * (1 + J.oleada * .03) * BAL.jefeHp), tipo = tipoJefe();
   jefe = { tipo, x: W / 2, y: -130, r: 68, vida, vidaMax: vida, dir: 1, tiro: T + 2, patron: 0, giro: 0, flash: 0 };
-  avisoJefe = 2.6; SFX.jefe(); anunciar(nombreJefe(tipo), 2.6);
+  avisoJefe = 2.6; SFX.jefe(); SFX.jefeVoz(tipo); anunciar(nombreJefe(tipo), 2.6);
 }
 const SECUACES = [["kamikaze", "rapido", "normal"], ["rapido", "mini", "mini", "disparador"], ["disparador", "tanque", "kamikaze"],
   ["tanque", "divisor", "normal"], ["kamikaze", "rapido", "rapido", "mini"], ["disparador", "disparador", "tanque", "kamikaze"]];
 function invocarEsbirros(b, furia) {
-  const lista = SECUACES[b.tipo], tope = 12 + Math.floor(J.oleada / 5);
-  const n = Math.min(tope - enemigos.length, 4 + Math.floor(J.oleada / 8) + (furia ? 1 : 0));
+  const lista = SECUACES[b.tipo], tope = BAL.tope + Math.floor(J.oleada / 5);
+  const n = Math.min(tope - enemigos.length, BAL.n + Math.floor(J.oleada / 8) + (furia ? 1 : 0));
   if (n <= 0) return;
   for (let i = 0; i < n; i++) crearEnemigo(elegir(lista), limitar(b.x + (i - (n - 1) / 2) * 72, 30, W - 30), b.y + 55);
   const color = JEFES[b.tipo].color;
@@ -2464,7 +2550,7 @@ function invocarEsbirros(b, furia) {
 function moverJefe(dt) {
   const b = jefe, furia = b.vida < b.vidaMax / 2, final = b.vida < b.vidaMax * .25;
   b.flash -= dt;
-  if (final && !b.finalAviso) { b.finalAviso = true; anunciar("¡FASE FINAL!", 1.6); SFX.jefe(); temblor = 14; }
+  if (final && !b.finalAviso) { b.finalAviso = true; anunciar("¡FASE FINAL!", 1.6); SFX.jefe(); SFX.jefeVoz(b.tipo); temblor = 14; congelar = .12; }
   if (b.y < 165) { b.y += 130 * dt; return; }
   b.x += b.dir * (furia ? 210 : 140) * J.d.vel * dt;
   if (b.x < 100) b.dir = 1;
@@ -2509,7 +2595,7 @@ function moverJefe(dt) {
     balaEnemiga(b.x, b.y + 35, haciaJ, 260);
     b.tiro = T + .9 * rit; tope = 3;
   }
-  if (++b.giro >= tope) { b.giro = 0; b.patron++; b.tiro = T + 1.3 * rit; }
+  if (++b.giro >= tope) { b.giro = 0; b.patron++; b.tiro = T + 1.3 * rit; SFX.jefeVoz(b.tipo); }
 }
 function danarJefe(d) {
   if (!jefe) return;
@@ -2525,10 +2611,11 @@ function danarJefe(d) {
   J.puntos += Math.round(600 * J.d.puntos * ptsReto()); J.xp += 65;
   for (const e of enemigos) explotar(e.x, e.y, TIPOS[e.tipo].color, 14);
   enemigos = []; jefe = null; balasE = []; temblor = 22; destello = .7; camaraLenta = 1.1;
-  SFX.bomba();
+  SFX.bomba(); SFX.jefeMuerte(); congelar = .22;
   if (!J.trampas) perfil.jefes++;
   if (!J.trampas && !perfil.jefesTipos.includes(tipoM)) { perfil.jefesTipos.push(tipoM); perfil.cristales += 150; guardarPerfil(); toast(`🏆 Primera victoria contra ${JEFES[tipoM].nombre}: +150 💎 y título nuevo`); }
   evento("jefes"); evento("puntos", J.puntos); coposDePartida(50);
+  if (J.camp) { J.campVictoria = true; anunciar("¡SECTOR COMPLETADO!", 3); setTimeout(() => { if (J && J.campVictoria && J.vida > 0) terminar(); }, 3200); return; }
   avanzarOleada();
   anunciar("¡JEFE DERROTADO!", 2.2);
 }
@@ -2565,12 +2652,12 @@ function actualizar(dt) {
     } else moverJefe(dt);
   } else if (!jefe) {
     if (J.oleada % 5 === 0) {
-      if (!enemigos.length) crearJefe();
+      if (!enemigos.length && !J.campVictoria) crearJefe();
     } else {
       J.spawn -= dt;
       const enPantalla = enemigos.filter(e => e.tipo !== "mini").length;
       if (J.spawn <= 0 && J.bajas + enPantalla < cupo && enPantalla < topeEnPantalla()) {
-        J.spawn = Math.max(.28, .95 - J.oleada * .035);
+        J.spawn = Math.max(BAL.minRitmo, .95 - J.oleada * BAL.ritmo);
         crearEnemigo(tipoAleatorio());
       }
       if (J.bajas >= cupo && !enemigos.length) {
@@ -2603,11 +2690,13 @@ function actualizar(dt) {
     const critico = (e || jefe) && Math.random() < J.critico;
     if (e) {
       if (b.perfora > 0) { b.perfora--; (b.tocados ??= new Set()).add(e); } else b.fuera = true;
-      e.vida -= b.dano * (critico ? 3 : 1); e.flash = .07;
-      if (critico) flotar(e.x, e.y - 18, "¡CRÍTICO!", "#ffad65");
-      if (e.vida <= 0) { matar(e); if (J.explosivo) onda(e); } else SFX.golpe();
+      const dmg = Math.round(b.dano * (critico ? 3 : 1)); e.vida -= b.dano * (critico ? 3 : 1); e.flash = .07;
+      if (critico) { flotar(e.x, e.y - 18, "¡" + dmg + "!", "#ffad65", 22); congelar = Math.max(congelar, .035); SFX.critico(); }
+      else if (Math.random() < .55) flotar(e.x + azar(-10, 10), e.y - 14, String(dmg), "#dff3ff", 12);
+      if (e.vida <= 0) { matar(e); if (J.explosivo) onda(e); if (e.r > 22) congelar = Math.max(congelar, .045); } else (e.r > 22 ? SFX.golpeFuerte : SFX.golpe)();
     } else if (jefe && cerca(b, jefe, jefe.r + 6)) {
-      b.fuera = true; explotar(b.x, b.y, JEFES[jefe.tipo].color, 3); danarJefe(b.dano * (critico ? 3 : 1));
+      b.fuera = true; explotar(b.x, b.y, JEFES[jefe.tipo].color, 4); const dj = Math.round(b.dano * (critico ? 3 : 1)); danarJefe(b.dano * (critico ? 3 : 1));
+      if (jefe) { SFX.jefeGolpe(); if (critico || T - (jefe.numT || 0) > .12) { jefe.numT = T; flotar(b.x + azar(-14, 14), b.y - 6, critico ? "¡" + dj + "!" : String(dj), critico ? "#ffad65" : "#ffd0e8", critico ? 22 : 13); } if (critico) { congelar = Math.max(congelar, .04); SFX.critico(); } }
     }
   }
   balas = balas.filter(b => !b.fuera);
@@ -2699,10 +2788,11 @@ function recoger(o) {
 }
 
 /* ---------- Efectos y dibujo ---------- */
-const SECTORES = [["Sector Zafiro", 225], ["Nebulosa Amatista", 280], ["Cinturón Carmesí", 345], ["Mar Esmeralda", 160], ["Núcleo Dorado", 35]];
+const SECTORES = [["Nebulosa del Devorador", 280], ["Cinturón de Asteroides", 160], ["Agujero Negro", 20], ["Base Enemiga", 200], ["Nido de la Hidra", 95], ["El Eclipse", 38]];
+const ICONOS_SECTOR = ["🌌", "☄️", "🕳", "🛰", "🐍", "🌑"];
 const sector = () => J ? Math.floor((J.oleada - 1) / 5) % SECTORES.length : 0;
 let fondo = null, fondoClave = "";
-function crearFondo(h) {
+function crearFondo(h, tema = 0) {
   const c = document.createElement("canvas"); c.width = 500; c.height = Math.round(500 * H / W);
   const g = c.getContext("2d"), a = c.width, b = c.height;
   const base = g.createLinearGradient(0, 0, 0, b);
@@ -2732,8 +2822,35 @@ function crearFondo(h) {
     g.shadowColor = `hsl(${tono_},80%,55%)`; g.shadowBlur = 18; disco(g, x, y, r, gr); g.shadowBlur = 0;
     if (anillo) { g.strokeStyle = `hsla(${tono_ + 40},70%,70%,.45)`; g.lineWidth = 5; g.beginPath(); g.ellipse(x, y, r * 1.8, r * .45, -.35, -.25, Math.PI + .25); g.stroke(); }
   };
+  if (tema === 1) for (let i = 0; i < 30; i++) {                       // asteroides
+    const x = azar(0, a), y = azar(0, b), r = azar(5, 22), pts = Array.from({ length: 9 }, (_, k) => [x + Math.cos(k * TAU / 9) * r * azar(.7, 1.15), y + Math.sin(k * TAU / 9) * r * azar(.7, 1.15)]);
+    g.beginPath(); pts.forEach(([px, py], k) => k ? g.lineTo(px, py) : g.moveTo(px, py)); g.closePath();
+    const gr = g.createRadialGradient(x - r * .4, y - r * .4, 1, x, y, r * 1.2); gr.addColorStop(0, "#6f7a73"); gr.addColorStop(1, "#14191a"); g.fillStyle = gr; g.fill();
+  }
+  if (tema === 2) {                                                    // agujero negro con disco de acreción
+    const x = a * .72, y = b * .3, r = a * .07;
+    for (let i = 0; i < 7; i++) { g.strokeStyle = `hsla(${25 + i * 6},95%,${55 - i * 4}%,${.5 - i * .05})`; g.lineWidth = 3 + i; g.beginPath(); g.ellipse(x, y, r * (1.8 + i * .35), r * (.45 + i * .1), -.3, 0, TAU); g.stroke(); }
+    g.shadowColor = "#ffb060"; g.shadowBlur = 40; disco(g, x, y, r, "#000"); g.shadowBlur = 0;
+  }
+  if (tema === 3) {                                                    // base enemiga: rejilla y estación
+    g.strokeStyle = "rgba(54,207,255,.07)"; g.lineWidth = 1;
+    for (let x = 0; x < a; x += 26) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, b); g.stroke(); }
+    for (let y = 0; y < b; y += 26) { g.beginPath(); g.moveTo(0, y); g.lineTo(a, y); g.stroke(); }
+    g.fillStyle = "#0b1626"; g.fillRect(a * .06, b * .62, a * .26, b * .07); g.fillRect(a * .12, b * .56, a * .06, b * .06); g.fillRect(a * .7, b * .72, a * .24, b * .05);
+    for (let i = 0; i < 40; i++) { g.fillStyle = Math.random() < .5 ? "#ffd166" : "#36cfff"; g.fillRect(a * .06 + azar(0, a * .26), b * .62 + azar(0, b * .06), 2, 2); }
+  }
+  if (tema === 4) for (let i = 0; i < 14; i++) {                       // nido: tentáculos orgánicos
+    const x0 = Math.random() < .5 ? 0 : a, y0 = azar(0, b), x1 = azar(a * .2, a * .8), y1 = azar(0, b);
+    g.strokeStyle = `hsla(${90 + azar(-15, 15)},70%,${azar(18, 32)}%,.35)`; g.lineWidth = azar(3, 9); g.beginPath(); g.moveTo(x0, y0); g.bezierCurveTo(x0 + (x1 - x0) * .3, y0 + azar(-80, 80), x0 + (x1 - x0) * .7, y1 + azar(-80, 80), x1, y1); g.stroke();
+    g.shadowColor = "#a6ff3d"; g.shadowBlur = 10; disco(g, x1, y1, azar(2, 4), "#c8ff7a"); g.shadowBlur = 0;
+  }
+  if (tema === 5) {                                                    // eclipse con corona dorada
+    const x = a * .7, y = b * .3, r = a * .12, cor = g.createRadialGradient(x, y, r * .9, x, y, r * 2.4);
+    cor.addColorStop(0, "rgba(255,200,80,.85)"); cor.addColorStop(.25, "rgba(255,150,40,.3)"); cor.addColorStop(1, "transparent");
+    g.fillStyle = cor; g.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); disco(g, x, y, r, "#020104");
+  }
   if (ajustes.navidad) { g.shadowColor = "#fff6d0"; g.shadowBlur = 30; disco(g, a * .84, b * .24, a * .075, "#f4efd8"); g.shadowBlur = 0; for (const [x, y, r] of [[.82,.22,.016],[.86,.26,.01],[.85,.215,.008]]) disco(g, a * x, b * y, a * r, "#d8d2bc"); }
-  else planeta(a * .84, b * .24, a * .085, h + 45, true);
+  else if (tema !== 2 && tema !== 5) planeta(a * .84, b * .24, a * .085, h + 45, true);
   planeta(a * .1, b * .72, a * .05, h - 55, false);
   return c;
 }
@@ -2756,7 +2873,7 @@ function efectos(dt) {
   if (estado !== "jugando" && estado !== "fin") return;
   for (const p of chispas) { p.x += p.vx * dt; p.y += p.vy * dt; p.t -= dt; p.vx *= 1 - 2 * dt; p.vy *= 1 - 2 * dt; }
   chispas = chispas.filter(p => p.t > 0);
-  for (const t of textos) { t.y -= 45 * dt; t.t -= dt; }
+  for (const t of textos) { t.y -= 45 * dt; t.x += (t.vx || 0) * dt; t.t -= dt; }
   textos = textos.filter(t => t.t > 0);
   for (const o of ondas) o.r += 1400 * dt;
   ondas = ondas.filter(o => o.r < 1400);
@@ -2799,8 +2916,13 @@ function mascotaEn(g, x, y, t) {
 
 function dibujar() {
   const clave = sector() + ":" + H + ajustes.navidad;
-  if (clave !== fondoClave) { fondoClave = clave; fondo = crearFondo(SECTORES[sector()][1]); }
+  if (clave !== fondoClave) { fondoClave = clave; fondo = crearFondo(SECTORES[sector()][1], sector()); }
   ctx.drawImage(fondo, 0, 0, W, H);
+  if (J && estado === "jugando") {                                   // el ambiente cambia: rojo cerca del jefe, más oscuro según avanzas
+    const o = J.oleada, cerca = jefe ? 1 : (o % 5 === 4 ? .45 : 0), osc = Math.min(.32, (o - 1) * .006);
+    if (osc > 0) { ctx.fillStyle = `rgba(0,0,12,${osc})`; ctx.fillRect(0, 0, W, H); }
+    if (cerca) { const p = .5 + .5 * Math.sin(T * (jefe ? 3 : 1.5)); ctx.fillStyle = `rgba(255,20,60,${(jefe ? .07 : .04) * cerca + .03 * p * cerca})`; ctx.fillRect(0, 0, W, H); }
+  }
   for (const s of estrellas) {
     ctx.fillStyle = s.z > .7 ? "#dce9ff" : "#7a8db8";
     ctx.fillRect(s.x * W, s.y * H, s.tam, s.tam * (1 + s.z * (estado === "jugando" ? 3 : 0)));
@@ -2881,9 +3003,12 @@ function dibujar() {
     for (let i = 0; i < J.drones; i++) { const p = posDron(i); pon(IMG.dron, p.x, p.y); }
     mascotaEn(ctx, J.x, J.y, T);
     if (!(T < J.invulnHasta && (T * 12 | 0) % 2 === 0)) {
-      const largo = azar(30, 46);
-      forma(ctx, [[J.x - 7, J.y + 17], [J.x + 7, J.y + 17], [J.x, J.y + largo]], perfil.colores.fuego, perfil.colores.fuego);
-      ctx.save(); ctx.translate(J.x, J.y);
+      const dx = J.x - (J.px ?? J.x), dy = J.y - (J.py ?? J.y); J.px = J.x; J.py = J.y;
+      J.rapidez = (J.rapidez || 0) * .85 + Math.hypot(dx, dy) * .15; J.inclina = (J.inclina || 0) * .8 + dx * .2;
+      const largo = azar(26, 36) + Math.min(36, J.rapidez * 4), ancho = 7 + Math.min(4, J.rapidez * .5);
+      forma(ctx, [[J.x - ancho, J.y + 17], [J.x + ancho, J.y + 17], [J.x, J.y + largo]], perfil.colores.fuego, perfil.colores.fuego);
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = .8; forma(ctx, [[J.x - ancho * .45, J.y + 17], [J.x + ancho * .45, J.y + 17], [J.x, J.y + largo * .7]], "#ffffff", "#ffffff"); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+      ctx.save(); ctx.translate(J.x, J.y); ctx.rotate(limitar(J.inclina * .035, -.3, .3));
       ctx.scale(1 - (teclas.has("KeyA") || teclas.has("ArrowLeft") || teclas.has("KeyD") || teclas.has("ArrowRight") ? .12 : 0), 1);
       const skin = aspectoActual();
       if (skin?.r >= 3) { ctx.globalAlpha = .22 + Math.sin(T * 5) * .08; luz(ctx, 0, 0, 54, skin.r === 4 ? hslHex(T * 90 % 360, 1, .6) : "#ffb02e"); ctx.globalAlpha = 1; }
@@ -2904,7 +3029,7 @@ function dibujar() {
   ctx.globalCompositeOperation = "lighter";
   ctx.lineCap = "round";
   for (const p of chispas) {
-    ctx.globalAlpha = Math.min(1, p.t * 3); ctx.strokeStyle = p.color; ctx.lineWidth = 3;
+    ctx.globalAlpha = Math.min(1, p.t * 3); ctx.strokeStyle = p.color; ctx.lineWidth = p.w || 3;
     ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * .035, p.y - p.vy * .035); ctx.stroke();
   }
   for (const o of anillos) { ctx.globalAlpha = Math.min(1, o.t * 3); ctx.strokeStyle = o.color; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, TAU); ctx.stroke(); }
@@ -2914,7 +3039,7 @@ function dibujar() {
     ctx.strokeStyle = `rgba(255,228,92,${1 - o.r / 1400})`; ctx.lineWidth = 8;
     ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, TAU); ctx.stroke();
   }
-  for (const t of textos) texto(t.texto, t.x, t.y, t.color, 15);
+  for (const t of textos) { const e = 1 - t.t / .9; ctx.globalAlpha = Math.min(1, t.t * 3); texto(t.texto, t.x, t.y, t.color, (t.tam || 15) * (1 + Math.max(0, .35 - e * 1.5))); } ctx.globalAlpha = 1;
   ctx.restore();
 
   if (destello && ajustes.efectos) { ctx.fillStyle = `rgba(255,240,200,${destello * .5})`; ctx.fillRect(0, 0, W, H); }
@@ -2954,7 +3079,18 @@ function dibujarHUD() {
     texto(nombreJefe(jefe.tipo), W / 2, 80, "#ffd0e8", 14);
     barra(W * .18, 91, W * .64, 14, jefe.vida / jefe.vidaMax, "#ff405c");
   }
-  if (J.combo >= 8) rotulo(`×${1 + Math.min(4, J.combo / 8 | 0)}  ${J.combo}`, 62, 90, "#ff5b91", 22 + Math.sin(T * 10));
+  if (J.combo >= 3) {
+    const mult = 1 + Math.min(4, J.combo / 8 | 0), col = ["#36cfff", "#55ff9a", "#ffe45c", "#ff9f43", "#ff4d8d"][mult - 1];
+    if (mult > multPrev) { comboPop = .5; SFX.combo(mult); }
+    multPrev = mult; comboPop = Math.max(0, comboPop - 1 / 60);
+    const frac = limitar((J.comboHasta - T) / 2.5, 0, 1), x0 = 14, y0 = 108, w = 190, k = 1 + comboPop * .8;
+    ctx.save(); ctx.translate(x0, y0 + 16); ctx.scale(k, k);
+    ctx.fillStyle = "#0b1230cc"; redondo(0, -10, w, 26, 8); ctx.fill();
+    ctx.shadowColor = col; ctx.shadowBlur = 14; ctx.fillStyle = col; redondo(2, -8, Math.max(8, (w - 4) * frac), 22, 6); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = col + "aa"; ctx.lineWidth = 2; redondo(0, -10, w, 26, 8); ctx.stroke();
+    texto(`×${mult}`, 24, 2, "#0b1230", 22, "center"); texto(`${J.combo} COMBO`, 112, 3, "#ffffff", 14);
+    ctx.restore();
+  } else multPrev = 1;
   if (avisoJefe > 0 && (avisoJefe * 4 | 0) % 2 === 0) {
     ctx.fillStyle = "#ff1f4a2e"; ctx.fillRect(0, H * .42, W, 90);
     rotulo("⚠ PELIGRO ⚠", W / 2, H * .42 + 45, "#ff405c", 44);
@@ -3277,9 +3413,25 @@ async function api(ruta, metodo = "GET", cuerpo, keepalive = false, cabeceras = 
       headers: { ...(cuerpo !== undefined ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: "Bearer " + token } : {}), ...cabeceras },
       body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined });
     clearTimeout(t);
+    avisoRed(false);
     return { status: r.status, datos: await r.json().catch(() => ({})) };
-  } catch { return { status: 0, datos: { error: "Sin conexión con el servidor." } }; }
+  } catch {
+    if (online) { avisoRed(true); if (metodo === "POST" && /^(puntuacion|reto|superv)$/.test(ruta)) toast("⚠ No se pudo enviar la puntuación. Revisa tu conexión."); }
+    return { status: 0, datos: { error: "Sin conexión con el servidor." } };
+  }
 }
+let reintentoRed = 0;
+function avisoRed(caida) {
+  let el = document.getElementById("redAviso");
+  if (!el) { el = document.createElement("div"); el.id = "redAviso"; el.setAttribute("role", "alert"); el.textContent = "⚠ Sin conexión con el servidor (puede estar despertando). Reintentando…  Tu progreso se guarda en este dispositivo."; document.body.append(el); }
+  el.classList.toggle("ver", caida);
+  if (caida && !reintentoRed) reintentoRed = setInterval(async () => {
+    try { const r = await fetch("/api/ping", { cache: "no-store" }); if ((await r.json()).ok) { clearInterval(reintentoRed); reintentoRed = 0; avisoRed(false); toast("✅ Conexión recuperada"); if (token && cuentaId && cuentaId !== "invitado") { await bajar(); subir(); } } } catch {}
+  }, 7000);
+  if (!caida && reintentoRed) { clearInterval(reintentoRed); reintentoRed = 0; }
+}
+window.addEventListener("offline", () => { if (online) avisoRed(true); });
+window.addEventListener("online", () => { if (online) { avisoRed(false); if (token && cuentaId && cuentaId !== "invitado") subir(); } });
 const lLocal = (id, k) => { try { const v = localStorage.getItem(`${k}@${id}`); return v === null ? null : JSON.parse(v); } catch { return null; } };
 const eLocal = (id, k, v) => { try { v === null || v === undefined ? localStorage.removeItem(`${k}@${id}`) : localStorage.setItem(`${k}@${id}`, JSON.stringify(v)); } catch {} };
 const puntuacionPerfil = p => (p?.bajas || 0) + (p?.partidas || 0) * 10;
@@ -3848,6 +4000,21 @@ for (const t of document.querySelectorAll("#menu h1, #pausa h2")) t.addEventList
 
 /* ---------- Controles ---------- */
 let arrastre = null;
+function pintarCampana() {
+  const hechos = perfil.sectores || 0;
+  $("campResumen").textContent = hechos >= 6 ? "🏆 ¡Has salvado la galaxia! Puedes rejugar cualquier sector." : `Sectores completados: ${hechos} de 6`;
+  $("campLista").replaceChildren(...SECTORES.map(([nombre, hue], i) => {
+    const d = document.createElement("div"), ic = document.createElement("span"), t = document.createElement("div"), b = document.createElement("b"), sm = document.createElement("small"), em = document.createElement("em");
+    const hecho = i < hechos, libre = i <= hechos;
+    d.className = "sector " + (libre ? "libre" : "bloq"); d.style.setProperty("--c", `hsl(${hue},80%,60%)`);
+    ic.className = "ic"; ic.textContent = libre ? ICONOS_SECTOR[i] : "🔒";
+    b.textContent = `${i + 1}. ${nombre}`; sm.textContent = `Jefe: ${JEFES[i].nombre} · oleadas ${i * 5 + 1}-${i * 5 + 5}`;
+    em.textContent = hecho ? "✔ Completado" : libre ? "+" + 100 * (i + 1) + " 💎" : "Bloqueado";
+    t.append(b, sm); d.append(ic, t, em);
+    if (libre) d.onclick = () => ACCIONES.jugarSector(i + 1);
+    return d;
+  }));
+}
 function pintarLogros() {
   const hechos = LOGROS.filter(l => perfil.logros.includes(l.id)).length;
   $("logrosResumen").textContent = `${hechos} de ${LOGROS.length} conseguidos · los premios se cobran solos al lograrlos`;
@@ -3936,6 +4103,9 @@ const ACCIONES = {
   },
   continuar: continuarPartida,
   menu: () => cambiar("menu"),
+  campana: () => { cambiar("campSector"); pintarCampana(); },
+  campSector: () => { cambiar("campSector"); pintarCampana(); },
+  jugarSector: n => nuevaPartida({ camp: n }),
   logros: () => { cambiar("logrosPant"); pintarLogros(); },
   tuto: () => { tutoPaso = 0; cambiar("tuto"); pintarTuto(); },
   tutoSig: () => { if (tutoPaso >= TUTO.length - 1) return cerrarTuto(); tutoPaso++; pintarTuto(); },
@@ -4073,7 +4243,11 @@ function bucle(ahora) {
   const dt = Math.min(.033, Math.max(0, (ahora - anterior) / 1000));
   anterior = ahora;
   const lento = camaraLenta > 0 && estado === "jugando" ? .35 : 1;
-  if (estado === "jugando") { camaraLenta = Math.max(0, camaraLenta - dt); actualizar(dt * lento); musica(ahora); coopTick(ahora); }
+  if (estado === "jugando") {
+    camaraLenta = Math.max(0, camaraLenta - dt);
+    if (congelar > 0 && !J?.coop) congelar -= dt; else { congelar = 0; actualizar(dt * lento); }
+    musica(ahora); coopTick(ahora);
+  }
   efectos(dt * lento);
   if (estado === "hangar") vistaPrevia(dt);
   if (estado === "menu") dibujarHub(dt);
@@ -4084,6 +4258,12 @@ $("naveHub").addEventListener("click", () => ACCIONES.hangar());
 ajustar();
 if (cuentaId) { cargarCuenta(); cambiar("menu"); revisarLogros(); } else cambiar("sesion");
 detectarServidor();
+(function intro() {
+  const el = $("intro"); let visto = false; try { visto = sessionStorage.getItem("gi_intro") === "1"; } catch {}
+  if (!el) return; if (visto || retoAmigo) { el.remove(); return; }
+  const cerrar = () => { el.classList.add("fuera"); try { sessionStorage.setItem("gi_intro", "1"); } catch {} setTimeout(() => el.remove(), 700); };
+  el.onclick = cerrar; setTimeout(cerrar, 2800);
+})();
 requestAnimationFrame(bucle);
 </script>
 </body>

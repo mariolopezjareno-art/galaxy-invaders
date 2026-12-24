@@ -256,13 +256,43 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
 #insignias,#pjInsignias{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 12px}
 .ins{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-size:26px;background:#0c1531aa;border:2px solid #ffb02e;cursor:help;box-shadow:0 0 10px #ffb02e44}
 .ins.no{filter:grayscale(1);opacity:.3;border-color:#31456f;box-shadow:none}
-#paseBarra{display:block;height:100%;width:0;background:linear-gradient(90deg,#36cfff,#7c5cff);transition:width .4s}
-.barraPase{height:14px;border-radius:8px;background:#0c1531;border:1px solid #31456f;overflow:hidden;margin:6px 0}
-.paseGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin:12px 0}
-.paseNiv{border:2px solid #31456f;border-radius:10px;padding:6px 2px;font-size:11px;background:#111d3dcc;text-align:center}
-.paseNiv b{display:block;font-size:15px}
-.paseNiv.toca{border-color:var(--amarillo);cursor:pointer;box-shadow:0 0 12px #ffe45c66}
-.paseNiv.hecho{opacity:.4}
+#evProg{max-width:560px;margin:0 auto 10px;padding:8px 14px;border-radius:12px;background:linear-gradient(90deg,#36cfff33,#7c5cff33);border:1px solid #36cfff;font-size:14px;text-align:left}
+#evProg div+div{margin-top:3px;opacity:.85}
+#invitacion{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:8px;max-width:94vw;padding:10px 14px;border-radius:14px;background:#0c1531f5;border:2px solid #63e6be;box-shadow:0 8px 30px #000a;font-size:14px}
+#invitacion span{flex:1}#invitacion button{padding:6px 12px;min-width:0}
+.amigo{display:flex;align-items:center;gap:8px;padding:8px 10px;margin:5px 0;border:1px solid #31456f;border-radius:10px;background:#111d3dcc;text-align:left}
+.amigo b{flex:1;overflow:hidden;text-overflow:ellipsis}
+.amigo button{padding:5px 10px;min-width:0;font-size:13px}
+.amigo .est{font-size:12px;opacity:.75}
+#amigosAnadir{display:flex;gap:6px;margin:8px 0}#amigosAnadir input{flex:1;min-width:0}
+.paseCab{display:flex;align-items:flex-end;gap:12px;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,#16265a,#0c1531);border:1px solid #31456f;text-align:left}
+.paseCab .niv{font-size:11px;letter-spacing:2px;opacity:.7}.paseCab .niv b{display:block;font-size:44px;line-height:.95;letter-spacing:0;color:#fff}
+.paseCab .temp{text-align:center;flex:1}.paseCab .temp b{display:block;font-size:20px;letter-spacing:2px;color:#9bb1e8}.paseCab small{opacity:.7}
+.paseCab .gemasP{font-weight:800;color:#8fe3ff;white-space:nowrap}
+#paseBarra{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd166,#ffb02e);transition:width .4s}
+.barraPase{height:12px;border-radius:7px;background:#0c1531;border:1px solid #31456f;overflow:hidden;margin:8px 0 2px}
+.pasePag{display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 0 6px;font-weight:700;letter-spacing:1px}
+.pasePag button{padding:4px 14px;min-width:0}
+.paseTabla{display:grid;grid-template-columns:50px repeat(6,minmax(0,1fr));gap:4px;margin:4px 0 10px}
+.pTier{text-align:center;font:800 13px/26px system-ui,sans-serif;background:#223566;border-radius:4px;color:#dfe8ff}
+.pTier.act{background:#ffd166;color:#241800}
+.pLado{display:grid;place-items:center;border-radius:6px;font-size:9px;font-weight:800;letter-spacing:0;overflow:hidden;text-align:center;writing-mode:horizontal-tb;padding:2px}
+.pLado.gr{background:#2a4e8a;color:#cfe3ff}.pLado.pr{background:linear-gradient(180deg,#ffd166,#c98500);color:#2a1a00}
+.pCel{position:relative;min-height:84px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px 4px;background:linear-gradient(180deg,#2f5ea8,#1c3a73);border:2px solid #4879c9;font-size:11px;font-weight:700;text-align:center;cursor:pointer;color:#fff;font-family:inherit}
+.pCel.prem{background:linear-gradient(180deg,#d9a031,#8a5a08);border-color:#ffd166}
+.pCel .ic{font-size:26px;line-height:1;height:40px;display:grid;place-items:center}
+.pCel.rara{background:linear-gradient(180deg,#8a4dd6,#4a2391);border-color:#c8a2ff}
+.pCel.rara.prem{background:linear-gradient(180deg,#b13bd0,#5b1a86);border-color:#ffd166}
+.pCel.lejos{filter:saturate(.45) brightness(.7)}
+.pCel.bloq .ic,.pCel.bloq span{opacity:.55}
+.pCel.toca{border-color:#fff;box-shadow:0 0 14px #ffe45cbb;animation:latir .9s ease-in-out infinite alternate}
+.pCel.sel{outline:3px solid #fff;outline-offset:1px}
+.pCel .ok{position:absolute;top:-5px;right:-5px;width:20px;height:20px;border-radius:50%;background:#1fbf5b;border:2px solid #0a2a14;font-size:12px;line-height:16px;text-align:center}
+.pCel .cand{position:absolute;top:2px;left:3px;font-size:13px}
+#pasePrev{display:flex;gap:12px;align-items:center;text-align:left;padding:10px 12px;border-radius:10px;background:#0c1531cc;border:1px solid #31456f;margin:6px 0 10px;min-height:76px}
+#pasePrev canvas{width:72px;height:72px;flex:none}
+#pasePrev small{opacity:.7;letter-spacing:2px;font-size:10px}#pasePrev b{display:block;font-size:17px}
+@media(max-width:520px){.paseTabla{grid-template-columns:40px repeat(6,minmax(0,1fr));gap:3px}.pCel{min-height:74px;font-size:10px}.pCel .ic{font-size:21px;height:32px}.paseCab .niv b{font-size:36px}}
 #chatLog{height:38vh;overflow:auto;text-align:left;background:#0c1531aa;border:1px solid #31456f;border-radius:10px;padding:8px;font-size:13px;margin:8px 0}
 #chatLog p{margin:0 0 4px;word-break:break-word}#chatLog b{margin-right:6px}
 #clanLista li,#clanMiembros li{display:flex;align-items:center;gap:8px}
@@ -324,6 +354,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
   </div></section>
 
   <section class="pantalla" id="menu">
+    <div id="evProg" role="status" hidden></div>
     <div id="anuncio" role="status" hidden><span id="anuncioTexto"></span><button id="anuncioX" aria-label="Cerrar anuncio">✕</button></div>
     <header id="hudTop">
       <button class="jugador" data-accion="ajustes" aria-label="Cuenta y ajustes">
@@ -350,6 +381,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
       <button data-accion="clan" style="--c:#4dabf7" id="bClan" hidden><span class="ico">🛡</span><span>Clanes</span></button>
       <button data-accion="chat" style="--c:#63e6be" id="bChat" hidden><span class="ico">💬</span><span>Chat</span></button>
       <button data-accion="coop" style="--c:#ff8787" id="bCoop" hidden><span class="ico">🤝</span><span>Coop</span></button>
+      <button data-accion="amigos" style="--c:#74c0fc" id="bAmigos" hidden><span class="ico">👥</span><span>Amigos</span><i class="punto" id="nAmigos"></i></button>
     </nav>
     <div id="centro">
       <div class="marca"><h1 class="logo">GALAXY INVADERS</h1><small>ULTIMATE EDITION</small></div>
@@ -450,19 +482,38 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
       <div id="coopCod"></div>
       <p class="ayuda">Pásale el código a tu compañero.</p>
       <ul id="coopJug"></ul>
+      <button data-accion="coopInvitar" id="bCoopInvitar">👥 Invitar a un amigo</button>
       <button class="principal" data-accion="coopEmpezar" id="bCoopEmpezar">▶ EMPEZAR</button>
     </div>
     <button data-accion="coopSalir">VOLVER</button>
   </div></section>
 
-  <section class="pantalla" id="pase"><div class="contenido">
+  <section class="pantalla" id="pase"><div class="contenido ancho">
     <h2>🎟 PASE DE TEMPORADA</h2>
-    <p id="paseMes"></p>
+    <div class="paseCab">
+      <div class="niv">NIVEL<b id="paseNivelN">0</b></div>
+      <div class="temp"><b id="paseTemp"></b><small id="paseFin"></small></div>
+      <div class="gemasP" id="paseGemas"></div>
+    </div>
     <div class="barraPase"><i id="paseBarra"></i></div>
-    <p id="paseNivel"></p>
-    <p class="ayuda">Juega partidas para ganar XP: cada 100 XP subes un nivel. El pase se reinicia cada mes. El nivel 30 da un título exclusivo.</p>
-    <div class="paseGrid" id="paseGrid"></div>
-    <button class="principal" data-accion="paseTodo" id="bPaseTodo">RECLAMAR TODO</button>
+    <p id="paseNivel" style="margin:2px 0 6px"></p>
+    <div class="pasePag"><button data-accion="paseAnt" aria-label="Página anterior">◀</button><span id="pasePag"></span><button data-accion="paseSig" aria-label="Página siguiente">▶</button></div>
+    <div class="paseTabla" id="paseTabla"></div>
+    <div id="pasePrev"></div>
+    <button class="principal" data-accion="paseComprar" id="bPaseComprar">👑 PASE PREMIUM</button>
+    <button data-accion="paseTodo" id="bPaseTodo">RECLAMAR TODO</button>
+    <p class="ayuda">Cada 100 XP subes un nivel. Todos los jugadores cobran el carril GRATIS; el carril PREMIUM (más 💎, aspectos y título exclusivos) se desbloquea con 💎 y, al comprarlo, cobras también los niveles que ya habías superado. El pase se reinicia cada mes.</p>
+    <button data-accion="atras">VOLVER</button>
+  </div></section>
+
+  <section class="pantalla" id="amigos"><div class="contenido">
+    <h2>👥 AMIGOS</h2>
+    <p class="ayuda">Añade amigos por su nombre de usuario. Verás quién está conectado y podrás invitarlo a una sala cooperativa con un toque.</p>
+    <form id="amigosAnadir" autocomplete="off"><input id="amigoNombre" maxlength="20" placeholder="Nombre de usuario" autocomplete="off"><button class="principal" type="submit">Añadir</button></form>
+    <p class="aviso" id="amigosAviso" role="status"></p>
+    <h4 class="grupo" id="amigosTitRec" hidden>SOLICITUDES RECIBIDAS</h4><div id="amigosRec"></div>
+    <h4 class="grupo" id="amigosTitAmi">MIS AMIGOS</h4><div id="amigosLista"></div>
+    <h4 class="grupo" id="amigosTitEnv" hidden>SOLICITUDES ENVIADAS</h4><div id="amigosEnv"></div>
     <button data-accion="atras">VOLVER</button>
   </div></section>
 
@@ -741,6 +792,7 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#36cfff}
     <button class="principal" data-accion="cerrarAdmin">VOLVER</button>
   </div></section>
 </div></div>
+<div id="invitacion" role="alert" hidden><span id="invTexto"></span><button class="principal" id="invSi">Unirme</button><button id="invNo" aria-label="Rechazar">✕</button></div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -865,6 +917,7 @@ const TITULOS = [
   { id: "coleccionista", nombre: "Coleccionista", desc: "Consigue 8 aspectos.", ok: () => perfil.aspectos.length >= 8 },
   { id: "campeon", nombre: "🏅 Campeón de temporada", desc: "Queda 1.º en una temporada semanal del ranking.", exclusivo: true, ok: () => concedidos.includes("campeon") },
   { id: "fundador", nombre: "⭐ Fundador", desc: "Eres uno de los 50 primeros jugadores.", exclusivo: true, ok: () => concedidos.includes("fundador") },
+  { id: "paseP", nombre: "👑 Piloto Premium", desc: "Completa el nivel 30 del Pase Premium.", exclusivo: true, ok: () => perfil.pasesPremium >= 1 },
   { id: "pase", nombre: "🎟 Piloto de Pase", desc: "Completa el nivel 30 de un pase de temporada.", exclusivo: true, ok: () => perfil.pasesCompletos >= 1 },
   ...["Verdugo del Devorador", "Azote de la Reina", "Cegador del Ojo", "Derribador del Arquitecto", "Domador de la Hidra", "Vencedor del Eclipse"].map((nombre, i) =>
     ({ id: "verdugo" + i, nombre, desc: "Derrota por primera vez a " + ["El Devorador", "La Reina Enjambre", "El Ojo Carmesí", "El Arquitecto", "La Hidra", "El Eclipse"][i] + ".", ok: () => perfil.jefesTipos.includes(i) })),
@@ -1018,6 +1071,16 @@ const ASPECTOS = [
     for (const l of [-1, 1]) forma(g, [[l*19,-10],[l*42,-24],[l*34,-3],[l*43,8],[l*22,13]], "#36cfff"); bola(g,0,3,27,"#f2b61f"); disco(g,0,3,21,"#111d3d");
     for (let i = 0; i < 12; i++) disco(g, Math.cos(i * TAU / 12) * 16, 3 + Math.sin(i * TAU / 12) * 16, 1.6, "#fff"); linea(g,"#fff",3,[0,-10],[0,3],[10,8]); disco(g,0,3,3,"#ff405c"); caja(g,-5,-32,10,8,"#f2b61f"); } },
 
+  { id: "pasecometa", col: "cosmos", nombre: "Cometa Premium", r: 2, solo: "Pase Premium · nivel 5", bono: { monedas: .12, vel: .06 }, texto: "+12 % monedas, +6 % velocidad", dibujar: g => {
+    for (const l of [-1, 1]) forma(g, [[l*10,-4],[l*38,20],[l*14,17]], "#36cfff");
+    forma(g, [[0,-36],[14,-8],[8,22],[0,30],[-8,22],[-14,-8]], "#7c5cff", "#c7b8ff"); bola(g,0,-14,9,"#ffe45c"); linea(g,"#fff",2.5,[0,30],[0,44]); luz(g,0,-14,7,"#fff7b0"); } },
+  { id: "pasevanguardia", col: "cosmos", nombre: "Vanguardia Dorada", r: 3, solo: "Pase Premium · nivel 15", bono: { dano: 1, monedas: .2 }, texto: "+1 de daño y +20 % de monedas", dibujar: g => {
+    for (const l of [-1, 1]) { forma(g, [[l*14,-10],[l*42,-24],[l*40,6],[l*16,14]], "#d9233f", "#ff9aa8"); forma(g, [[l*18,6],[l*36,22],[l*20,22]], "#f2b61f"); }
+    forma(g, [[0,-38],[16,-12],[12,18],[0,30],[-12,18],[-16,-12]], "#f2b61f", "#fff1a8"); bola(g,0,-10,8,"#36cfff"); caja(g,-4,8,8,14,"#111d3d"); luz(g,0,-38,5,"#fff7b0"); } },
+  { id: "paseemperador", col: "cosmos", nombre: "Emperador Estelar", r: 4, solo: "Pase Premium · nivel 30", bono: { dano: 1, monedas: .3, xp: .2, cadencia: .06 }, texto: "+1 de daño, +30 % monedas, +20 % XP, +6 % cadencia", dibujar: g => {
+    for (const l of [-1, 1]) { forma(g, [[l*8,-14],[l*30,-36],[l*46,-10],[l*40,12],[l*14,10]], "#7c5cff", "#c7b8ff"); forma(g, [[l*16,0],[l*42,10],[l*32,28],[l*14,16]], "#36cfff"); }
+    forma(g, [[0,-40],[12,-14],[10,18],[0,34],[-10,18],[-12,-14]], "#ffd12e", "#fff1a8"); forma(g, [[-8,-40],[-4,-52],[0,-43],[4,-52],[8,-40]], "#ffe45c");
+    bola(g,0,-6,10,"#ff3d81"); disco(g,0,-6,4,"#fff"); luz(g,0,-6,12,"#ffd5ec"); } },
   { id: "tiburon", col: "cosmos", nombre: "Tiburón Estelar", r: 0, bono: { vel: .08, monedas: .08 }, texto: "+8 % velocidad y monedas", dibujar: g => {
     for (const l of [-1, 1]) { forma(g, [[l*9,-6],[l*37,16],[l*12,12]], "#4a7ea8"); forma(g, [[l*4,24],[l*20,40],[l*3,33]], "#4a7ea8"); }
     forma(g, [[0,-40],[11,-20],[14,6],[7,28],[0,34],[-7,28],[-14,6],[-11,-20]], "#5d9bc9"); forma(g, [[0,-30],[7,-10],[8,10],[0,22],[-8,10],[-7,-10]], "#dff2ff");
@@ -1099,8 +1162,9 @@ function limpiarPerfil(p) {
   r.semanales = { semana: String(p.semanales?.semana || ""), prog: Object.fromEntries(Object.entries(p.semanales?.prog || {}).map(([k, v]) => [k, entero(v, 0, 1e12, 0)])), cobradas: (p.semanales?.cobradas || []).map(String).slice(0, 3) };
   r.regalos = entero(p.regalos, 0, 1e9);
   r.jefesTipos = [...new Set((Array.isArray(p.jefesTipos) ? p.jefesTipos : []).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n < 6))];
-  r.pase = { mes: String(p.pase?.mes || "").replace(/[^0-9-]/g, "").slice(0, 7), xp: entero(p.pase?.xp, 0, 1e7, 0), cobrados: [...new Set((Array.isArray(p.pase?.cobrados) ? p.pase.cobrados : []).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 30))] };
-  r.pasesCompletos = entero(p.pasesCompletos, 0, 999, 0);
+  const nivs = a => [...new Set((Array.isArray(a) ? a : []).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 30))];
+  r.pase = { mes: String(p.pase?.mes || "").replace(/[^0-9-]/g, "").slice(0, 7), xp: entero(p.pase?.xp, 0, 1e7, 0), cobrados: nivs(p.pase?.cobrados), premium: !!p.pase?.premium, cobradosP: nivs(p.pase?.cobradosP) };
+  r.pasesCompletos = entero(p.pasesCompletos, 0, 999, 0); r.pasesPremium = entero(p.pasesPremium, 0, 999, 0);
   r.reyes = (Array.isArray(p.reyes) ? p.reyes : []).map(String).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(0, 3);
   r.supervMejor = entero(p.supervMejor, 0, 21600, 0); r.coopPartidas = entero(p.coopPartidas, 0, 1e6, 0); r.sectores = entero(p.sectores, 0, 6, 0);
   const numeros = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, entero(v, 0, 1e12, 0)]));
@@ -2159,7 +2223,24 @@ function continuarPartida() {
   cambiar("jugando");
   if (J.pendiente) ofrecerMejoras(); else anunciar(`PARTIDA RECUPERADA · OLEADA ${J.oleada}`);
 }
-const cristalesDe = p => Math.round((p.puntos / 100 + (p.oleada - 1) * 3) * (1 + .2 * perfil.mejoras.fortuna));
+/* ---------- Eventos programados por el administrador (doble gemas, doble XP…) ---------- */
+let programados = [], progDesfase = 0, progT = 0;
+const ahoraSrv = () => Date.now() + progDesfase;
+function activosProg() { return programados.filter(e => e.inicio <= ahoraSrv() && ahoraSrv() < e.fin); }
+function factorEvento(tipo) { return activosProg().filter(e => e.tipo === tipo).reduce((m, e) => Math.max(m, e.factor), 1); }
+async function cargarProgramados() {
+  if (!online || Date.now() - progT < 120000) return pintarProgramados(); progT = Date.now();
+  const r = await api("eventos"); if (r.status !== 200) return;
+  progDesfase = Number(r.datos.ahora) - Date.now() || 0; programados = Array.isArray(r.datos.eventos) ? r.datos.eventos : []; pintarProgramados();
+}
+function pintarProgramados() {
+  const caja = $("evProg"), act = activosProg(), prox = programados.filter(e => e.inicio > ahoraSrv()).sort((a, b) => a.inicio - b.inicio)[0];
+  const que = e => (e.tipo === "gemas" ? "💎 gemas" : "🎟 XP del pase") + " ×" + String(e.factor).replace(".", ",");
+  const filas = act.map(e => `🎉 ${e.nombre}: ${que(e)} · termina en ${lapso(e.fin - ahoraSrv())}`);
+  if (prox) filas.push(`⏳ Próximo: ${prox.nombre} (${que(prox)}) · empieza en ${lapso(prox.inicio - ahoraSrv())}`);
+  caja.replaceChildren(...filas.map(t => { const d = document.createElement("div"); d.textContent = t; return d; })); caja.hidden = !filas.length;
+}
+const cristalesDe = p => Math.round((p.puntos / 100 + (p.oleada - 1) * 3) * (1 + .2 * perfil.mejoras.fortuna) * factorEvento("gemas"));
 function premiar(p) {
   const c = cristalesDe(p);
   perfil.cristales += c; perfil.partidas++;
@@ -2169,7 +2250,7 @@ function premiar(p) {
   return c;
 }
 
-const NAVS = new Set(["menu", "ranking", "clan", "chat", "coop", "pase", "reto", "jugador", "hangar", "misiones", "evento", "portal", "recompensas", "ajustes", "logrosPant", "tuto", "campSector"]);
+const NAVS = new Set(["menu", "ranking", "clan", "chat", "coop", "pase", "reto", "jugador", "hangar", "misiones", "evento", "portal", "recompensas", "ajustes", "logrosPant", "tuto", "campSector", "amigos"]);
 let pilaNav = [], atrasando = false;
 function cambiar(nuevo) {
   if (!atrasando && estado !== nuevo && NAVS.has(estado) && NAVS.has(nuevo)) { if (nuevo === "menu") pilaNav = []; else if (pilaNav[pilaNav.length - 1] !== estado) pilaNav.push(estado); }
@@ -2183,7 +2264,7 @@ function cambiar(nuevo) {
   if (document.activeElement) document.activeElement.blur();
   if (nuevo === "menu") {
     if (retoAmigo && !retoAvisado) { retoAvisado = true; setTimeout(() => toast(`⚔ ${retoAmigo.n} te reta: ${retoAmigo.p.toLocaleString("es-ES")} puntos (oleada ${retoAmigo.o}). ¡Supéralo!`), 600); }
-    cargarAnuncio();
+    cargarAnuncio(); cargarProgramados(); sondearAmigos(true);
     if (!retoAmigo) { let visto = false; try { visto = localStorage.getItem("gi_tuto") === "1"; } catch {} if (!visto && perfil.partidas === 0) setTimeout(() => estado === "menu" && ACCIONES.tuto(), 600); }
     J = null; limpiarEscena();
     const p = leerPartida();
@@ -2356,11 +2437,11 @@ function terminar() {
     enviarPuntuacion(J.puntos, J.oleada, J.nivel, J.dif, Math.max(5, Math.floor(T)));
   }
   if (!J.trampas) ultimaPartida = { puntos: J.puntos, oleada: J.oleada };
-  const xpPase = J.trampas ? 0 : Math.min(400, Math.max(10, Math.floor(J.puntos / 250) + J.oleada * 4 + (J.reto ? 20 : 0)));
+  const xpPase = J.trampas ? 0 : Math.round(Math.min(400, Math.max(10, Math.floor(J.puntos / 250) + J.oleada * 4 + (J.reto ? 20 : 0))) * factorEvento("xp"));
   if (xpPase) ganarXpPase(xpPase);
   $("bRetar").hidden = J.trampas || !online;
   const vsAmigo = retoAmigo && !J.trampas && !J.reto ? (J.puntos > retoAmigo.p ? ` · ⚔ ¡Has superado el reto de ${retoAmigo.n}!` : ` · ⚔ Reto de ${retoAmigo.n}: ${retoAmigo.p.toLocaleString("es-ES")}`) : "";
-  $("resumen").textContent = `${J.coop ? "🤝 Cooperativo · equipo " + (J.puntos + (coop?.socio?.puntos || 0)).toLocaleString("es-ES") + " · " : ""}${J.modo === "superv" ? "☠ Supervivencia " + tiempoTxt(T) + " · " : ""}${J.camp ? (J.campVictoria ? "🗺 ¡SECTOR " + J.camp + " COMPLETADO! · " : "🗺 Sector " + J.camp + " · ") : ""}${J.reto ? "📅 Desafío «" + modReto().nombre + "» · " : ""}${nuevo ? "🏆 ¡NUEVO RÉCORD! · " : ""}${J.puntos} puntos · Nivel ${J.nivel} · Oleada ${J.oleada} · Mejor combo ${J.mejorCombo} · ${J.trampas ? "Partida con trucos: no cuenta" : "+" + ganados + " 💎" + (J.coposRun ? ` · +${J.coposRun} ❄` : "")}${xpPase ? ` · +${xpPase} XP de pase` : ""}${vsAmigo}`;
+  $("resumen").textContent = `${J.coop ? "🤝 Cooperativo · equipo " + (J.puntos + (coop?.socio?.puntos || 0)).toLocaleString("es-ES") + " · " : ""}${J.modo === "superv" ? "☠ Supervivencia " + tiempoTxt(T) + " · " : ""}${J.camp ? (J.campVictoria ? "🗺 ¡SECTOR " + J.camp + " COMPLETADO! · " : "🗺 Sector " + J.camp + " · ") : ""}${J.reto ? "📅 Desafío «" + modReto().nombre + "» · " : ""}${nuevo ? "🏆 ¡NUEVO RÉCORD! · " : ""}${J.puntos} puntos · Nivel ${J.nivel} · Oleada ${J.oleada} · Mejor combo ${J.mejorCombo} · ${J.trampas ? "Partida con trucos: no cuenta" : "+" + ganados + " 💎" + (factorEvento("gemas") > 1 ? " (🎉 ×" + factorEvento("gemas") + ")" : "") + (J.coposRun ? ` · +${J.coposRun} ❄` : "")}${xpPase ? ` · +${xpPase} XP de pase` : ""}${vsAmigo}`;
   $("records").replaceChildren(...records.map(r => {
     const li = document.createElement("li");
     li.textContent = `${String(r.piloto || "Piloto").slice(0, 14)}: ${Number(r.puntos) || 0} puntos (oleada ${Number(r.oleada) || 1})`;
@@ -3595,42 +3676,133 @@ function jugarSuperv() {
   confirmaNueva = 0; nuevaPartida({ superv: true });
 }
 
-/* ---------- Pase de temporada (mensual, 30 niveles) ---------- */
-const NIVELES_PASE = 30, XP_NIVEL = 100, MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
-function ajustarPase() { const mes = hoy().slice(0, 7); if (perfil.pase.mes !== mes) perfil.pase = { mes, xp: 0, cobrados: [] }; }
+/* ---------- Pase de temporada (mensual, 30 niveles, carril GRATIS y carril PREMIUM) ---------- */
+const NIVELES_PASE = 30, XP_NIVEL = 100, PRECIO_PREMIUM = 1000, POR_PAGINA = 6, PAGINAS_PASE = NIVELES_PASE / POR_PAGINA, MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+function ajustarPase() { const mes = hoy().slice(0, 7); if (perfil.pase.mes !== mes) perfil.pase = { mes, xp: 0, cobrados: [], premium: false, cobradosP: [] }; }
 const nivelPase = () => Math.min(NIVELES_PASE, Math.floor(perfil.pase.xp / XP_NIVEL));
-const premioPase = n => ({ gemas: 30 + n * 4 + (n % 5 === 0 ? 100 : 0) + (n === NIVELES_PASE ? 300 : 0), titulo: n === NIVELES_PASE });
+const ASPECTO_PASE = { 5: "pasecometa", 15: "pasevanguardia", 30: "paseemperador" };
+const premioPase = n => ({ gemas: 30 + n * 4 + (n % 5 === 0 ? 100 : 0) + (n === NIVELES_PASE ? 300 : 0), titulo: n === NIVELES_PASE, aspecto: "" });
+const premioPrem = n => ({ gemas: 60 + n * 8 + (n % 5 === 0 ? 150 : 0) + (n === NIVELES_PASE ? 500 : 0), titulo: n === NIVELES_PASE, aspecto: ASPECTO_PASE[n] || "" });
 function ganarXpPase(xp) { ajustarPase(); perfil.pase.xp = Math.min(1e7, perfil.pase.xp + xp); guardarPerfil(); }
-function reclamarPase(n) {
+function reclamarPase(n, prem) {
   ajustarPase();
-  if (n > nivelPase() || perfil.pase.cobrados.includes(n)) return 0;
-  const p = premioPase(n); perfil.pase.cobrados.push(n); perfil.cristales += p.gemas;
-  if (p.titulo) perfil.pasesCompletos++;
-  return p.gemas;
+  const lista = prem ? perfil.pase.cobradosP : perfil.pase.cobrados;
+  if (n > nivelPase() || lista.includes(n) || (prem && !perfil.pase.premium)) return null;
+  const p = prem ? premioPrem(n) : premioPase(n); lista.push(n); perfil.cristales += p.gemas;
+  if (p.aspecto) darAspecto(p.aspecto);
+  if (p.titulo) { if (prem) perfil.pasesPremium++; else perfil.pasesCompletos++; }
+  return p;
+}
+let paginaPase = 0, selPase = { n: NIVELES_PASE, prem: true }, confirmaPase = 0;
+const miniAsp = {};
+function lienzoAspecto(id, px) {
+  const a = ASPECTOS.find(x => x.id === id), c = document.createElement("canvas"); c.width = c.height = px * 2; c.style.width = c.style.height = px + "px";
+  c.getContext("2d").drawImage((miniAsp[id] ||= crearAspecto(a)).c, 0, 0, px * 2, px * 2); return c;
+}
+function paginaDelPase() {
+  const niv = nivelPase(); let n = 0;
+  for (let k = 1; k <= niv && !n; k++) if (!perfil.pase.cobrados.includes(k) || (perfil.pase.premium && !perfil.pase.cobradosP.includes(k))) n = k;
+  return Math.floor(((n || Math.min(NIVELES_PASE, niv + 1)) - 1) / POR_PAGINA);
 }
 function pintarPase() {
   ajustarPase();
-  const niv = nivelPase(), res = perfil.pase.xp % XP_NIVEL;
-  $("paseMes").textContent = `${MESES[Number(perfil.pase.mes.slice(5)) - 1]} ${perfil.pase.mes.slice(0, 4)}`;
-  $("paseNivel").textContent = niv >= NIVELES_PASE ? "Nivel 30 · ¡pase completado!" : `Nivel ${niv} · ${res}/${XP_NIVEL} XP`;
+  const niv = nivelPase(), res = perfil.pase.xp % XP_NIVEL, prem = perfil.pase.premium, mes = perfil.pase.mes;
+  $("paseNivelN").textContent = niv;
+  $("paseTemp").textContent = `${MESES[Number(mes.slice(5)) - 1].toUpperCase()} ${mes.slice(0, 4)}`;
+  $("paseFin").textContent = "Termina en " + lapso(new Date(Number(mes.slice(0, 4)), Number(mes.slice(5)), 1) - Date.now());
+  $("paseGemas").textContent = `💎 ${perfil.cristales.toLocaleString("es-ES")}`;
+  $("paseNivel").textContent = niv >= NIVELES_PASE ? "¡Pase completado!" : `${res}/${XP_NIVEL} XP para el nivel ${niv + 1}`;
   $("paseBarra").style.width = (niv >= NIVELES_PASE ? 100 : res) + "%";
-  let pendientes = 0;
-  $("paseGrid").replaceChildren(...Array.from({ length: NIVELES_PASE }, (_, i) => {
-    const n = i + 1, p = premioPase(n), hecho = perfil.pase.cobrados.includes(n), toca = n <= niv && !hecho, d = document.createElement("div");
-    if (toca) pendientes++;
-    d.className = "paseNiv" + (hecho ? " hecho" : "") + (toca ? " toca" : "");
-    const b = document.createElement("b"); b.textContent = n;
-    d.append(b, `${p.gemas} 💎`); if (p.titulo) d.append(document.createElement("br"), "🎟 Título"); if (hecho) d.append(document.createElement("br"), "✔");
-    if (toca) d.onclick = () => { const g = reclamarPase(n); guardarPerfil(); SFX.premio(); toast(`🎟 Nivel ${n}: +${g} 💎`); pintarPase(); };
-    return d;
-  }));
-  $("bPaseTodo").disabled = !pendientes;
+  paginaPase = limitar(paginaPase, 0, PAGINAS_PASE - 1);
+  $("pasePag").textContent = `PÁGINA ${paginaPase + 1} / ${PAGINAS_PASE}`;
+  const el = (cls, txt, tag = "div") => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const niveles = Array.from({ length: POR_PAGINA }, (_, i) => paginaPase * POR_PAGINA + i + 1);
+  const celda = (n, esPrem) => {
+    const p = esPrem ? premioPrem(n) : premioPase(n), hecho = (esPrem ? perfil.pase.cobradosP : perfil.pase.cobrados).includes(n);
+    const bloq = esPrem && !prem, toca = n <= niv && !hecho && !bloq, b = el("pCel" + (esPrem ? " prem" : "") + (p.aspecto ? " rara" : "") + (hecho ? " hecho" : "") + (toca ? " toca" : "") + (n > niv ? " lejos" : "") + (bloq ? " bloq" : "") + (selPase.n === n && selPase.prem === esPrem ? " sel" : ""), undefined, "button");
+    b.type = "button"; b.setAttribute("aria-label", `Nivel ${n}, carril ${esPrem ? "premium" : "gratis"}`);
+    const ic = el("ic"); if (p.aspecto) ic.append(lienzoAspecto(p.aspecto, 40)); else ic.textContent = p.titulo ? "👑" : "💎";
+    b.append(ic, el("", p.aspecto ? (p.titulo ? "Aspecto + título" : "Aspecto") : p.gemas.toLocaleString("es-ES") + (p.titulo ? " + 👑" : ""), "span"));
+    if (hecho) b.append(el("ok", "✓", "i")); else if (bloq) b.append(el("cand", "🔒", "i"));
+    b.onclick = () => {
+      selPase = { n, prem: esPrem };
+      if (toca) { const g = reclamarPase(n, esPrem); guardarPerfil(); SFX.premio(); toast(`${esPrem ? "👑" : "🎟"} Nivel ${n}: +${g.gemas} 💎${g.aspecto ? " · ¡Aspecto " + ASPECTOS.find(a => a.id === g.aspecto).nombre + "!" : ""}${g.titulo ? " · ¡Título nuevo!" : ""}`); }
+      else if (bloq) toast("🔒 Desbloquea el Pase Premium para reclamar este premio.");
+      else if (n > niv && !hecho) toast(`Llega al nivel ${n} para reclamarlo.`);
+      pintarPase();
+    };
+    return b;
+  };
+  $("paseTabla").replaceChildren(el(""), ...niveles.map(n => el("pTier" + (n === niv ? " act" : ""), n)), el("pLado gr", "GRATIS"), ...niveles.map(n => celda(n, false)), el("pLado pr", "👑 PREMIUM"), ...niveles.map(n => celda(n, true)));
+  const sp = selPase.prem ? premioPrem(selPase.n) : premioPase(selPase.n), a = sp.aspecto && ASPECTOS.find(x => x.id === sp.aspecto);
+  const ico = el(""); if (a) ico.append(lienzoAspecto(a.id, 72)); else ico.style.cssText = "font-size:44px;width:72px;text-align:center;flex:none", ico.textContent = "💎";
+  const info = el(""), tit = el("", undefined, "b"), sub = el("", undefined, "small");
+  sub.textContent = `NIVEL ${selPase.n} · ${selPase.prem ? "PREMIUM" : "GRATIS"}${a ? " · " + RAREZA[a.r] : ""}`;
+  tit.textContent = a ? a.nombre : `${sp.gemas.toLocaleString("es-ES")} 💎`;
+  const partes = []; if (a) partes.push(a.texto); partes.push((a ? "Además " : "") + sp.gemas.toLocaleString("es-ES") + " 💎"); if (sp.titulo) partes.push(selPase.prem ? "Título 👑 Piloto Premium" : "Título 🎟 Piloto de Pase");
+  info.append(sub, tit, el("", partes.join(" · "), "p"));
+  $("pasePrev").replaceChildren(ico, info);
+  let pendientes = 0; for (let n = 1; n <= niv; n++) { if (!perfil.pase.cobrados.includes(n)) pendientes++; if (prem && !perfil.pase.cobradosP.includes(n)) pendientes++; }
+  $("bPaseTodo").disabled = !pendientes; $("bPaseTodo").textContent = pendientes ? `RECLAMAR TODO (${pendientes})` : "RECLAMAR TODO";
+  const bc = $("bPaseComprar"); bc.disabled = prem; bc.textContent = prem ? "👑 PASE PREMIUM ACTIVO" : confirmaPase > performance.now() ? `¿Gastar ${PRECIO_PREMIUM} 💎? Pulsa otra vez` : `👑 COMPRAR PASE PREMIUM · ${PRECIO_PREMIUM} 💎`;
+}
+function comprarPremium() {
+  ajustarPase(); if (perfil.pase.premium) return;
+  if (perfil.cristales < PRECIO_PREMIUM) { toast(`Te faltan ${PRECIO_PREMIUM - perfil.cristales} 💎 para el Pase Premium.`); return; }
+  if (confirmaPase < performance.now()) { confirmaPase = performance.now() + 4000; pintarPase(); setTimeout(() => estado === "pase" && pintarPase(), 4100); return; }
+  confirmaPase = 0; perfil.cristales -= PRECIO_PREMIUM; perfil.pase.premium = true; guardarPerfil(); SFX.premio();
+  toast("👑 ¡Pase Premium activado! Ya puedes reclamar los premios de los niveles que llevas."); pintarPase();
 }
 function reclamarPaseTodo() {
-  let total = 0; for (let n = 1; n <= nivelPase(); n++) total += reclamarPase(n);
-  if (total) { guardarPerfil(); SFX.premio(); toast(`🎟 Pase: +${total} 💎`); }
+  let total = 0, asp = 0;
+  for (let n = 1; n <= nivelPase(); n++) for (const prem of [false, true]) { const g = reclamarPase(n, prem); if (g) { total += g.gemas; if (g.aspecto) asp++; } }
+  if (total) { guardarPerfil(); SFX.premio(); toast(`🎟 Pase: +${total.toLocaleString("es-ES")} 💎${asp ? ` · ${asp} aspecto${asp > 1 ? "s" : ""} nuevo${asp > 1 ? "s" : ""}` : ""}`); }
   pintarPase();
 }
+
+/* ---------- Amigos: lista, presencia e invitaciones al cooperativo ---------- */
+let amigosDatos = null, amigosT = 0, invRechazadas = new Set();
+const puedeAmigos = () => online && token && cuentaId !== "invitado";
+async function sondearAmigos(forzar) {
+  if (!puedeAmigos() || document.hidden || !["menu", "amigos", "coop"].includes(estado)) return;
+  if (!forzar && Date.now() - amigosT < 20000) return; amigosT = Date.now();
+  const r = await api("amigos"); if (r.status !== 200) return;
+  amigosDatos = r.datos; $("nAmigos").textContent = r.datos.recibidas.length || ""; $("nAmigos").classList.toggle("ver", r.datos.recibidas.length > 0);
+  mostrarInvitacion(); if (estado === "amigos") pintarAmigos();
+}
+setInterval(() => sondearAmigos(false), 25000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sondearAmigos(false); });
+function mostrarInvitacion() {
+  const caja = $("invitacion"), inv = (amigosDatos?.invitaciones || []).find(i => !invRechazadas.has(i.de + i.codigo));
+  if (!inv || !["menu", "amigos", "coop"].includes(estado) || coop?.codigo === inv.codigo) { caja.hidden = true; return; }
+  $("invTexto").textContent = `🤝 ${inv.de} te invita a jugar en cooperativo`; caja.hidden = false;
+  $("invSi").onclick = () => { invRechazadas.add(inv.de + inv.codigo); caja.hidden = true; ACCIONES.coop(); conectarCoop(ws => ws.send(JSON.stringify({ t: "unir", codigo: inv.codigo }))); };
+  $("invNo").onclick = () => { invRechazadas.add(inv.de + inv.codigo); caja.hidden = true; };
+}
+function pintarAmigos() {
+  const aviso = $("amigosAviso"), d = amigosDatos;
+  if (!puedeAmigos()) { aviso.textContent = "Los amigos necesitan una cuenta y jugar desde la dirección web."; return; }
+  if (!d) { aviso.textContent = "Cargando…"; return; }
+  const fila = (nombre, est, ...botones) => { const f = document.createElement("div"); f.className = "amigo"; const b = document.createElement("b"); b.textContent = nombre; const e = document.createElement("span"); e.className = "est"; e.textContent = est; f.append(b, e, ...botones); return f; };
+  const boton = (txt, fn, cls) => { const b = document.createElement("button"); b.type = "button"; b.textContent = txt; if (cls) b.className = cls; b.onclick = fn; return b; };
+  const hacer = async (ruta, nombre, ok) => { const r = await api("amigos/" + ruta, "POST", { nombre, codigo: coop?.codigo || "" }); $("amigosAviso").textContent = r.status === 200 ? (ok || "") : (r.datos.error || "No se pudo."); amigosT = 0; await sondearAmigos(true); return r; };
+  const enSalaLibre = !!coop?.codigo && coop.jugadores.length < 2;
+  $("amigosRec").replaceChildren(...d.recibidas.map(n => fila("📨 " + n, "", boton("Aceptar", () => hacer("aceptar", n, `${n} ahora es tu amigo.`), "principal"), boton("✕", () => hacer("quitar", n)))));
+  $("amigosTitRec").hidden = !d.recibidas.length;
+  $("amigosLista").replaceChildren(...(d.amigos.length ? d.amigos.map(a => fila((a.conectado ? "🟢 " : "⚪ ") + a.nombre, a.conectado ? (a.sala ? "en una sala" : "conectado") : "desconectado",
+    ...(a.conectado && enSalaLibre ? [boton("Invitar", async () => { const r = await hacer("invitar", a.nombre, `Invitación enviada a ${a.nombre}.`); if (r.status === 200) toast(`🤝 Invitación enviada a ${a.nombre}`); }, "principal")] : []),
+    boton("Quitar", () => { if (confirm(`¿Quitar a ${a.nombre} de tus amigos?`)) hacer("quitar", a.nombre); }))) : [fila("Aún no tienes amigos. ¡Añade a alguien por su nombre!", "")]));
+  $("amigosTitAmi").textContent = `MIS AMIGOS · ${d.amigos.filter(a => a.conectado).length} conectados / ${d.amigos.length}`;
+  $("amigosEnv").replaceChildren(...d.enviadas.map(n => fila("⏳ " + n, "pendiente", boton("Cancelar", () => hacer("quitar", n)))));
+  $("amigosTitEnv").hidden = !d.enviadas.length;
+  if (aviso.textContent === "Cargando…") aviso.textContent = enSalaLibre ? "Estás en una sala: pulsa «Invitar» en un amigo conectado." : "";
+}
+$("amigosAnadir").onsubmit = async e => {
+  e.preventDefault(); const n = $("amigoNombre").value.trim(); if (!n) return;
+  const r = await api("amigos/pedir", "POST", { nombre: n });
+  $("amigosAviso").textContent = r.status === 200 ? (r.datos.amigos ? `¡${r.datos.nombre} y tú ya sois amigos!` : `Solicitud enviada a ${r.datos.nombre}.`) : (r.datos.error || "No se pudo enviar.");
+  if (r.status === 200) $("amigoNombre").value = ""; amigosT = 0; sondearAmigos(true);
+};
 
 /* ---------- Evento: Caravana de los Reyes Magos (2-7 de enero) ---------- */
 const INICIO_REYES = new Date(2027, 0, 2).getTime(), FIN_REYES = new Date(2027, 0, 8).getTime();
@@ -3855,7 +4027,7 @@ function dibujarHub(dt) {
 }
 function pintarBotonesMenu() {
   const ev = eventoActivo(), r = rango();
-  $("bEvento").hidden = !ev; $("chipCopos").hidden = !ev; $("bRanking").hidden = !online; for (const id of ["bClan", "bChat", "bCoop", "bCoop2"]) $(id).hidden = !online || cuentaId === "invitado";
+  $("bEvento").hidden = !ev; $("chipCopos").hidden = !ev; $("bRanking").hidden = !online; for (const id of ["bClan", "bChat", "bCoop", "bCoop2", "bAmigos"]) $(id).hidden = !online || cuentaId === "invitado";
   if (ev) { $("evCuenta").textContent = lapso(FIN_EVENTO - Date.now()); $("evCopos").textContent = `❄ ${perfil.copos} copos · Girar ›`; $("chipCopos").textContent = `❄ ${perfil.copos}`; }
   $("chipGemas").textContent = `💎 ${perfil.cristales}`;
   $("hudNombre").textContent = perfil.piloto;
@@ -4138,7 +4310,7 @@ const ACCIONES = {
   clan: () => { cambiar("clan"); pintarClan(); }, clanCrear: () => accionClan("crear", { nombre: $("clanNombre").value, etiqueta: $("clanEtiq").value }),
   clanSalir: () => accionClan("salir"), clanCobrar: () => accionClan("cobrar"),
   chat: abrirChat, chatEnviar: () => enviarChat(),
-  coop: () => { cambiar("coop"); cerrarCoop(true); pintarCoop(); $("coopEstado").textContent = ""; },
+  coop: () => { cambiar("coop"); if (!coop?.codigo) cerrarCoop(true); pintarCoop(); $("coopEstado").textContent = ""; },
   coopCrear: () => conectarCoop(ws => ws.send(JSON.stringify({ t: "crear" }))),
   coopUnir: () => { const c = $("coopCodigo").value.trim().toUpperCase(); if (c.length === 4) conectarCoop(ws => ws.send(JSON.stringify({ t: "unir", codigo: c }))); },
   coopEmpezar: () => coop?.ws?.send(JSON.stringify({ t: "empezar" })),
@@ -4146,7 +4318,9 @@ const ACCIONES = {
   ranking: () => { cambiar("ranking"); cargarRanking(); },
   reto: () => { cambiar("reto"); pintarReto(); },
   jugarReto, jugarSuperv, reyes: reclamarReyes,
-  pase: () => { cambiar("pase"); pintarPase(); }, paseTodo: reclamarPaseTodo,
+  pase: () => { cambiar("pase"); paginaPase = paginaDelPase(); selPase = { n: NIVELES_PASE, prem: true }; pintarPase(); }, paseTodo: reclamarPaseTodo, paseComprar: comprarPremium,
+  paseAnt: () => { paginaPase = Math.max(0, paginaPase - 1); pintarPase(); }, paseSig: () => { paginaPase = Math.min(PAGINAS_PASE - 1, paginaPase + 1); pintarPase(); },
+  amigos: () => { cambiar("amigos"); $("amigosAviso").textContent = "Cargando…"; pintarAmigos(); sondearAmigos(true); }, coopInvitar: () => ACCIONES.amigos(),
   invitado: () => entrarCuenta("invitado", false),
   cerrarSesion: () => cerrarSesion(),
   crearDesdeInvitado: () => { modoSesion = "crear"; cambiar("sesion"); },

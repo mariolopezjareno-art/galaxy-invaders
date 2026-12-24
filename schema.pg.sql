@@ -126,3 +126,20 @@ CREATE TABLE IF NOT EXISTS coop (
   fecha   BIGINT NOT NULL,
   PRIMARY KEY (j1, j2)
 );
+
+CREATE TABLE IF NOT EXISTS amistades (           -- de -> a: 'pend' = solicitud enviada, 'ok' = amigos
+  de     INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  a      INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  estado TEXT NOT NULL,
+  fecha  BIGINT NOT NULL,
+  PRIMARY KEY (de, a)
+);
+
+CREATE TABLE IF NOT EXISTS eventos (             -- eventos programados por el administrador
+  id     BIGSERIAL PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  tipo   TEXT NOT NULL,
+  factor DOUBLE PRECISION NOT NULL,
+  inicio BIGINT NOT NULL,
+  fin    BIGINT NOT NULL
+);

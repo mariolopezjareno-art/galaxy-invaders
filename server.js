@@ -52,7 +52,7 @@ async function abrirDB() {
   }
 }
 // Identificadores de títulos que puede elegir un jugador (los nombres y requisitos viven en el juego). 'owner' es exclusivo: solo con permiso del admin.
-const TITULOS_VALIDOS = new Set(['recluta', 'primerVuelo', 'cazador', 'exterminador', 'azote', 'matajefes', 'rompedioses', 'imparable', 'maestroCombo', 'veterano', 'leyenda', 'mito', 'santa', 'heroeNavidad', 'coleccionista', 'owner', 'campeon', 'fundador', 'pase', 'verdugo0', 'verdugo1', 'verdugo2', 'verdugo3', 'verdugo4', 'verdugo5']);
+const TITULOS_VALIDOS = new Set(['recluta', 'primerVuelo', 'cazador', 'exterminador', 'azote', 'matajefes', 'rompedioses', 'imparable', 'maestroCombo', 'veterano', 'leyenda', 'mito', 'santa', 'heroeNavidad', 'coleccionista', 'owner', 'campeon', 'fundador', 'pase', 'verdugo0', 'verdugo1', 'verdugo2', 'verdugo3', 'verdugo4', 'verdugo5', 'paseP']);
 // Anti-trampas: el servidor no puede reproducir la partida, pero rechaza ritmos imposibles (puntos por segundo y oleadas por segundo).
 const ritmoPlausible = (puntos, oleada, duracion) => puntos <= duracion * 400 + 3000 && oleada <= 3 + duracion / 4;
 const FUNDADORES = 50;                                        // los 50 primeros jugadores registrados reciben el título Fundador
@@ -146,6 +146,17 @@ const Q = {
   volcarUsuarios: 'SELECT id, nombre, creado, ultimo FROM usuarios ORDER BY id',
   volcarGuardados: 'SELECT usuario_id, perfil, partida, records, ajustes, ts FROM guardados',
   volcarPartidas: 'SELECT * FROM partidas ORDER BY id',
+  amistadesDe: `SELECT a.de, a.a, a.estado, u1.nombre AS nde, u2.nombre AS na FROM amistades a JOIN usuarios u1 ON u1.id = a.de JOIN usuarios u2 ON u2.id = a.a WHERE a.de = ? OR a.a = ?`,
+  amistad: 'SELECT estado FROM amistades WHERE de = ? AND a = ?',
+  contarAmigos: `SELECT COUNT(*) AS n FROM amistades WHERE estado = 'ok' AND (de = ? OR a = ?)`,
+  contarPend: `SELECT COUNT(*) AS n FROM amistades WHERE estado = 'pend' AND de = ?`,
+  pedirAmistad: `INSERT INTO amistades (de, a, estado, fecha) VALUES (?, ?, 'pend', ?) ON CONFLICT (de, a) DO NOTHING`,
+  aceptarAmistad: `UPDATE amistades SET estado = 'ok' WHERE de = ? AND a = ? AND estado = 'pend'`,
+  borrarAmistad: 'DELETE FROM amistades WHERE (de = ? AND a = ?) OR (de = ? AND a = ?)',
+  eventosVigentes: 'SELECT * FROM eventos WHERE fin > ? ORDER BY inicio',
+  crearEvento: 'INSERT INTO eventos (nombre, tipo, factor, inicio, fin) VALUES (?, ?, ?, ?, ?)',
+  borrarEvento: 'DELETE FROM eventos WHERE id = ?',
+  eventosAdmin: 'SELECT * FROM eventos ORDER BY inicio DESC LIMIT 60',
   leerConfig: 'SELECT valor FROM config WHERE clave = ?',
   ponerConfig: 'INSERT INTO config (clave, valor) VALUES (?, ?) ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor'
 };
@@ -193,12 +204,22 @@ const CABECERAS = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
   'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 };
+let anuncioCache = { t: 0, v: null }, eventosCache = { t: 0, v: [] };
+const MAX_AMIGOS = 50, invitaciones = new Map();
+const salaDe = uid => { for (const sa of salas.values()) if (!sa.iniciada && sa.j.length === 1 && sa.j[0].uid === uid) return true; return false; };
+const sesCache = new Map(), vistos = new Map();           // sesión en memoria (45 s) y última actividad de cada jugador
+setInterval(() => { const a = Date.now(); for (const [k, v] of sesCache) if (v.t < a - 45000) sesCache.delete(k); for (const [k, v] of vistos) if (v < a - 3600e3) vistos.delete(k); }, 60000).unref();
 async function usuarioDe(req) {
   const m = /^Bearer ([\w-]{20,80})$/.exec(req.headers.authorization || '');
   if (!m) throw new Err(401, 'Sesión no válida');
-  const s = await db.get(Q.sesion, [sha(m[1]), Date.now()]);
-  if (!s) throw new Err(401, 'Sesión caducada');
-  return { id: s.usuario_id, nombre: s.nombre, tokenHash: sha(m[1]) };
+  const h = sha(m[1]); let c = sesCache.get(h);
+  if (!c || Date.now() - c.t > 45000) {
+    const s = await db.get(Q.sesion, [h, Date.now()]);
+    if (!s) { sesCache.delete(h); throw new Err(401, 'Sesión caducada'); }
+    c = { t: Date.now(), id: Number(s.usuario_id), nombre: s.nombre }; sesCache.set(h, c);
+  }
+  vistos.set(c.id, Date.now());
+  return { id: c.id, nombre: c.nombre, tokenHash: h };
 }
 async function nuevaSesion(usuarioId) {
   const token = crypto.randomBytes(32).toString('base64url'), ahora = Date.now();
@@ -256,6 +277,10 @@ async function api(req, res, ruta, url) {
     }
     const a = anuncioCache.v && anuncioCache.v.hasta > Date.now() ? anuncioCache.v : null;
     return responder(res, 200, { anuncio: a && { id: a.id, texto: a.texto, hasta: a.hasta } }, { 'Cache-Control': 'public, max-age=30' });
+  }
+  if (req.method === 'GET' && ruta === 'eventos') {                       // eventos programados (caché en memoria 60 s)
+    if (Date.now() - eventosCache.t > 60000) eventosCache = { t: Date.now(), v: (await db.all(Q.eventosVigentes, [Date.now()])).map(e => ({ id: Number(e.id), nombre: e.nombre, tipo: e.tipo, factor: Number(e.factor), inicio: Number(e.inicio), fin: Number(e.fin) })) };
+    return responder(res, 200, { eventos: eventosCache.v.filter(e => e.fin > Date.now() && e.inicio < Date.now() + 7 * 864e5), ahora: Date.now() }, { 'Cache-Control': 'public, max-age=30' });
   }
   if (req.method === 'GET' && ruta === 'ping') return responder(res, 200, { ok: true });          // sin tocar la base de datos: así Neon puede dormirse
 
@@ -342,6 +367,54 @@ async function api(req, res, ruta, url) {
   if (req.method === 'GET' && ruta === 'clanes') {
     const T = temporadaDe(), filas = await db.all(Q.rankingClanes, [T.ini, T.fin]);
     return responder(res, 200, { clanes: filas.map(c => ({ nombre: c.nombre, etiqueta: c.etiqueta, miembros: Number(c.miembros), puntos: Number(c.puntos) })), max: MAX_CLAN, fin: T.fin }, { 'Cache-Control': 'public, max-age=10' });
+  }
+
+  if (ruta.startsWith('amigos')) {                                     // amigos, presencia (memoria) e invitaciones al cooperativo
+    const u = await usuarioDe(req);
+    if (!limite('am:' + u.id, 90, 60000)) throw new Err(429, 'Demasiadas peticiones.');
+    const buscar = async b => {
+      const n = String(b.nombre ?? '').trim().slice(0, 20), o = n && await db.get(Q.usuarioPorNombre, [n]);
+      if (!o) throw new Err(404, 'No existe ningún jugador con ese nombre.');
+      return { id: Number(o.id), nombre: o.nombre };
+    };
+    if (req.method === 'GET' && ruta === 'amigos') {
+      const ahora = Date.now(), amigos = [], recibidas = [], enviadas = [];
+      for (const f of await db.all(Q.amistadesDe, [u.id, u.id])) {
+        const yoDe = Number(f.de) === u.id, otro = yoDe ? { id: Number(f.a), nombre: f.na } : { id: Number(f.de), nombre: f.nde };
+        if (f.estado === 'ok') { const v = vistos.get(otro.id) || 0; amigos.push({ nombre: otro.nombre, conectado: ahora - v < 180000, sala: ahora - v < 180000 && !!salaDe(otro.id) }); }
+        else if (yoDe) enviadas.push(otro.nombre); else recibidas.push(otro.nombre);
+      }
+      amigos.sort((a, b) => b.conectado - a.conectado || a.nombre.localeCompare(b.nombre));
+      const inv = (invitaciones.get(u.id) || []).filter(i => i.hasta > ahora && salas.get(i.codigo)?.j.length === 1);
+      return responder(res, 200, { amigos, recibidas, enviadas, invitaciones: inv.map(i => ({ de: i.de, codigo: i.codigo })), max: MAX_AMIGOS });
+    }
+    if (req.method !== 'POST') throw new Err(404, 'No encontrado');
+    const b = await leerCuerpo(req, 512), o = await buscar(b);
+    if (ruta === 'amigos/pedir') {
+      if (o.id === u.id) throw new Err(422, 'Ese eres tú.');
+      if (await db.get(Q.amistad, [u.id, o.id])) throw new Err(409, 'Ya le has enviado una solicitud o ya sois amigos.');
+      const inversa = await db.get(Q.amistad, [o.id, u.id]);
+      if (inversa) { await db.run(Q.aceptarAmistad, [o.id, u.id]); return responder(res, 200, { ok: true, amigos: true, nombre: o.nombre }); }
+      if ((await db.get(Q.contarPend, [u.id])).n >= 20) throw new Err(429, 'Tienes demasiadas solicitudes pendientes.');
+      if ((await db.get(Q.contarAmigos, [u.id, u.id])).n >= MAX_AMIGOS) throw new Err(422, 'Has llegado al máximo de amigos.');
+      await db.run(Q.pedirAmistad, [u.id, o.id, Date.now()]); return responder(res, 200, { ok: true, nombre: o.nombre });
+    }
+    if (ruta === 'amigos/aceptar') {
+      if ((await db.get(Q.contarAmigos, [u.id, u.id])).n >= MAX_AMIGOS) throw new Err(422, 'Has llegado al máximo de amigos.');
+      await db.run(Q.aceptarAmistad, [o.id, u.id]); return responder(res, 200, { ok: true });
+    }
+    if (ruta === 'amigos/quitar') { await db.run(Q.borrarAmistad, [u.id, o.id, o.id, u.id]); return responder(res, 200, { ok: true }); }
+    if (ruta === 'amigos/invitar') {
+      const r = await db.get(Q.amistad, [u.id, o.id]), r2 = await db.get(Q.amistad, [o.id, u.id]);
+      if (!((r && r.estado === 'ok') || (r2 && r2.estado === 'ok'))) throw new Err(403, 'Solo puedes invitar a tus amigos.');
+      const codigo = String(b.codigo ?? '').toUpperCase().slice(0, 4), sala = salas.get(codigo);
+      if (!sala || !sala.j.some(w => w.uid === u.id) || sala.j.length >= 2 || sala.iniciada) throw new Err(422, 'Tu sala ya no está disponible.');
+      if (!limite('inv:' + u.id, 12, 60000)) throw new Err(429, 'Demasiadas invitaciones seguidas.');
+      const lista = (invitaciones.get(o.id) || []).filter(i => i.hasta > Date.now() && i.de !== u.nombre);
+      lista.push({ de: u.nombre, codigo, hasta: Date.now() + 120000 }); invitaciones.set(o.id, lista.slice(-5));
+      return responder(res, 200, { ok: true });
+    }
+    throw new Err(404, 'No encontrado');
   }
   if (ruta.startsWith('clan')) {                                       // clanes: se suman los mejores puntos semanales de cada miembro
     const u = await usuarioDe(req), T = temporadaDe(), mio = await db.get(Q.clanDe, [u.id]);
@@ -511,7 +584,7 @@ async function api(req, res, ruta, url) {
   }
 
   if (req.method === 'POST' && ruta === 'salir') {
-    const u = await usuarioDe(req); await db.run(Q.borrarSesion, [u.tokenHash]); return responder(res, 200, { ok: true });
+    const u = await usuarioDe(req); await db.run(Q.borrarSesion, [u.tokenHash]); sesCache.clear(); return responder(res, 200, { ok: true });
   }
 
   if (ruta.startsWith('admin/')) {                         // solo con ADMIN_KEY y cabecera x-admin-key
@@ -562,7 +635,7 @@ async function api(req, res, ruta, url) {
       if (!u) throw new Err(404, 'No existe ese jugador.');
       if (nueva.length < 4 || nueva.length > 100) throw new Err(400, 'La contraseña necesita entre 4 y 100 caracteres.');
       const sal = crypto.randomBytes(16).toString('base64');
-      await db.run(Q.resetClave, [sal, await scrypt(nueva, sal), u.id]); await db.run(Q.sesionesDe, [u.id]);
+      await db.run(Q.resetClave, [sal, await scrypt(nueva, sal), u.id]); await db.run(Q.sesionesDe, [u.id]); sesCache.clear();
       return responder(res, 200, { ok: true, nombre: u.nombre });
     }
     if (req.method === 'POST' && ruta === 'admin/silenciar') {
@@ -584,6 +657,18 @@ async function api(req, res, ruta, url) {
       return responder(res, 200, { ok: true });
     }
     if (req.method === 'GET' && ruta === 'admin/anuncio') { const f = await db.get(Q.leerConfig, ['anuncio']); let a = null; try { a = f ? JSON.parse(f.valor) : null; } catch {} return responder(res, 200, { anuncio: a && a.hasta > Date.now() ? a : null }); }
+    if (req.method === 'GET' && ruta === 'admin/eventos') return responder(res, 200, { eventos: (await db.all(Q.eventosAdmin)).map(e => ({ id: Number(e.id), nombre: e.nombre, tipo: e.tipo, factor: Number(e.factor), inicio: Number(e.inicio), fin: Number(e.fin) })), ahora: Date.now() });
+    if (req.method === 'POST' && ruta === 'admin/eventos') {
+      const b = await leerCuerpo(req, 1024), nombre = String(b.nombre ?? '').trim().slice(0, 40), tipo = String(b.tipo);
+      const factor = Math.round(Number(b.factor) * 100) / 100, inicio = Number(b.inicio), fin = Number(b.fin);
+      if (nombre.length < 3) throw new Err(422, 'Pon un nombre al evento (mínimo 3 caracteres).');
+      if (!['gemas', 'xp'].includes(tipo)) throw new Err(422, 'Tipo no válido.');
+      if (!(factor >= 1.25 && factor <= 5)) throw new Err(422, 'El multiplicador debe estar entre 1,25 y 5.');
+      if (!Number.isFinite(inicio) || !Number.isFinite(fin) || fin <= inicio || fin - inicio > 14 * 864e5 || fin < Date.now()) throw new Err(422, 'Fechas no válidas (máximo 14 días de duración).');
+      await db.run(Q.crearEvento, [nombre, tipo, factor, inicio, fin]); eventosCache = { t: 0, v: [] };
+      return responder(res, 201, { ok: true });
+    }
+    if (req.method === 'DELETE' && ruta.startsWith('admin/eventos/')) { await db.run(Q.borrarEvento, [Number(ruta.slice(14))]); eventosCache = { t: 0, v: [] }; return responder(res, 200, { ok: true }); }
     if (req.method === 'GET' && ruta === 'admin/chat') return responder(res, 200, { mensajes: (await db.all(Q.chatAdmin)).map(m => ({ id: Number(m.id), nombre: m.nombre, texto: m.texto, fecha: Number(m.fecha) })) });
     if (req.method === 'DELETE' && ruta.startsWith('admin/chat/')) { await db.run(Q.borrarMensaje, [Number(ruta.slice(11))]); return responder(res, 200, { ok: true }); }
     if (req.method === 'GET' && ruta === 'admin/clanes') return responder(res, 200, { clanes: (await db.all(Q.clanesAdmin)).map(c => ({ id: Number(c.id), nombre: c.nombre, etiqueta: c.etiqueta, miembros: Number(c.miembros) })) });
@@ -591,7 +676,7 @@ async function api(req, res, ruta, url) {
     if (req.method === 'DELETE' && ruta.startsWith('admin/jugador/')) {
       const n = decodeURIComponent(ruta.slice(14)), u = await db.get(Q.usuarioPorNombre, [n]);
       if (!u) throw new Err(404, 'No existe');
-      await db.run(Q.borrarPartidasDe, [u.id]); await db.run(Q.borrarUsuario, [u.id]); return responder(res, 200, { ok: true });
+      await db.run(Q.borrarPartidasDe, [u.id]); await db.run(Q.borrarUsuario, [u.id]); sesCache.clear(); return responder(res, 200, { ok: true });
     }
   }
   throw new Err(404, 'No encontrado');
@@ -690,7 +775,6 @@ servidor.on('upgrade', async (req, socket, head) => {
 });
 
 /* ---------- Avisos push: solo se envían mientras el servidor está despierto; sin consultas a la base de datos salvo al cambiar de día o de semana ---------- */
-let anuncioCache = { t: 0, v: null };
 async function difundirPush(titulo, texto) {
   if (!PUSH_OK) return;
   for (const s of await db.all(Q.suscripciones)) {

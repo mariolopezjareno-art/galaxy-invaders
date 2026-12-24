@@ -60,6 +60,21 @@ const vistas = {
   async Clanes() {
     const lista = el("div"), cargar = async () => { const d = await api("admin/clanes"); lista.replaceChildren(tabla(["Clan", "TAG", "Miembros", ""], d.clanes.map(c => [c.nombre, c.etiqueta, String(c.miembros), el("button", { className: "mal", onclick: () => { if (confirm("¿Borrar el clan " + c.nombre + "?")) hacer(async () => { await api("admin/clan/" + c.id, "DELETE"); cargar(); }); } }, "Borrar")]))); };
     await cargar(); return lista;
+  },
+  async Eventos() {
+    const cont = el("div"), lista = el("div"), nom = el("input", { placeholder: "Nombre (ej. Doble gemas del sábado)", maxLength: 40, style: "width:100%" }),
+      tipo = el("select", {}, el("option", { value: "gemas" }, "💎 Gemas"), el("option", { value: "xp" }, "🎟 XP del pase")), fac = el("input", { type: "number", value: 2, min: 1.25, max: 5, step: 0.25, style: "width:80px" }),
+      loc = t => { const d = new Date(t - new Date(t).getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); },
+      ini = el("input", { type: "datetime-local", value: loc(Date.now()) }), fin = el("input", { type: "datetime-local", value: loc(Date.now() + 2 * 864e5) }),
+      cargar = async () => {
+        const d = await api("admin/eventos");
+        lista.replaceChildren(tabla(["Evento", "Tipo", "×", "Desde", "Hasta", "Estado", ""], d.eventos.map(e => [e.nombre, e.tipo === "gemas" ? "💎 Gemas" : "🎟 XP", "×" + e.factor, fecha(e.inicio), fecha(e.fin),
+          e.fin < d.ahora ? "Terminado" : e.inicio <= d.ahora ? "ACTIVO" : "Programado", el("button", { className: "mal", onclick: () => hacer(async () => { await api("admin/eventos/" + e.id, "DELETE"); await cargar(); }, "Evento borrado") }, "Borrar")])));
+      };
+    cont.append(el("p", {}, "Deja un evento programado y se activa solo entre las fechas indicadas (hora de tu navegador). Los jugadores lo ven en el menú."), nom,
+      el("p", {}, tipo, " Multiplicador ×", fac), el("p", {}, "Desde ", ini, "  Hasta ", fin),
+      el("button", { onclick: () => hacer(async () => { await api("admin/eventos", "POST", { nombre: nom.value, tipo: tipo.value, factor: Number(fac.value), inicio: new Date(ini.value).getTime(), fin: new Date(fin.value).getTime() }); nom.value = ""; await cargar(); }, "Evento programado") }, "Programar"), lista);
+    await cargar(); return cont;
   }
 };
 async function ir(n) {

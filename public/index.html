@@ -4136,6 +4136,13 @@ function truco(id) {
     perfil.logros = LOGROS.map(l => l.id);
     perfil.aspectos = ASPECTOS.map(a => a.id);
     perfil.tiene = Object.entries(COSMETICOS).flatMap(([k, c]) => c.lista.map(x => k + ":" + x[0]));
+    perfil.jefesTipos = [0, 1, 2, 3, 4, 5]; perfil.sectores = 6; perfil.mejorOleada = Math.max(perfil.mejorOleada, 35);
+    perfil.partidas = Math.max(perfil.partidas, 1); perfil.bajas = Math.max(perfil.bajas, 5000); perfil.jefes = Math.max(perfil.jefes, 15); perfil.mejorCombo = Math.max(perfil.mejorCombo, 60);
+    perfil.regalos = Math.max(perfil.regalos, 25); perfil.campana.paso = Math.max(perfil.campana.paso, CAMPANA.length);
+    perfil.pasesCompletos = Math.max(perfil.pasesCompletos, 1); perfil.pasesPremium = Math.max(perfil.pasesPremium, 1);
+    ajustarPase(); perfil.pase.xp = NIVELES_PASE * XP_NIVEL; perfil.pase.premium = true;
+    for (let n = 1; n <= NIVELES_PASE; n++) { if (!perfil.pase.cobrados.includes(n)) perfil.pase.cobrados.push(n); if (!perfil.pase.cobradosP.includes(n)) perfil.pase.cobradosP.push(n); }
+    aviso = "Todo desbloqueado: naves, aspectos, estilos, mejoras, logros, títulos, campaña, jefes y pase premium.";
   } else if (id === "borrar") {
     if (performance.now() > confirmaBorrar) { confirmaBorrar = performance.now() + 4000; return pintarAdmin("Pulsa otra vez para borrar TODO."); }
     confirmaBorrar = 0;
